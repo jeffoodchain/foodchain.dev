@@ -6,14 +6,17 @@ import hljs from "highlight.js";
 import katex from "@traptitech/markdown-it-katex";
 
 // ---------------------------------------------------------------------------
-// Paths
+// Config
 // ---------------------------------------------------------------------------
 const POSTS_DIR = "posts";
 const DIST_DIR = "dist";
 const TEMPLATE_DIR = "templates";
 const SITE_NAME = "foodchain";
+const SITE_URL = "https://foodchain.dev";
 const SITE_DESCRIPTION =
   "Jeff Chung's personal blog: notes about tech, thoughts about life, and what I love.";
+const RECENT_ON_HOME = 5;
+const RELATED_COUNT = 3;
 
 // ---------------------------------------------------------------------------
 // Markdown
@@ -33,7 +36,7 @@ function slugifyHeading(text) {
     .replace(/-+/g, "-");
 }
 
-// Headings: add an id and a hover "#" anchor (like the reference site).
+// Headings get a stable id so they can be linked to.
 md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   const inline = tokens[idx + 1];
@@ -49,11 +52,10 @@ md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
   }
 
   token.attrSet("id", slug);
-  return `${self.renderToken(tokens, idx, options)}<a class="anchor" href="#${slug}" aria-hidden="true" tabindex="-1"></a>`;
+  return self.renderToken(tokens, idx, options);
 };
 
-// Fenced code: wrap in .code-block so a copy button can be attached; mermaid
-// blocks are rendered by mermaid.js in the browser.
+// Fenced code: highlight.js on the server; mermaid blocks render in the browser.
 md.renderer.rules.fence = (tokens, idx) => {
   const token = tokens[idx];
   const info = token.info ? token.info.trim() : "";
@@ -75,15 +77,12 @@ md.renderer.rules.fence = (tokens, idx) => {
   if (!highlighted) highlighted = escapeHtml(code);
 
   const langClass = lang ? ` language-${escapeHtml(lang)}` : "";
-  return (
-    `<div class="code-block"${lang ? ` data-language="${escapeHtml(lang)}"` : ""}>` +
-    `<pre><code class="hljs${langClass}">${highlighted}</code></pre>` +
-    `</div>\n`
-  );
+  const dataLang = lang ? ` data-language="${escapeHtml(lang)}"` : "";
+  return `<pre${dataLang}><code class="hljs${langClass}">${highlighted}</code></pre>\n`;
 };
 
-// Images: resolve relative `img/...` paths (posts live two levels deep in
-// dist/posts/<category>/), and render as a framed figure with optional caption.
+// Images: resolve relative `img/...` paths (posts live in dist/posts/<category>/)
+// and render as a figure with an optional caption taken from the title.
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   let src = token.attrGet("src") || "";
@@ -91,17 +90,11 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
 
   const alt = self.renderInlineAsText(token.children || [], options, env);
   const title = token.attrGet("title") || "";
-  const size = /\bfull\b/i.test(title)
-    ? " full"
-    : /\bsmall\b/i.test(title)
-      ? " small"
-      : "";
-  const caption = title.replace(/\b(full|small)\b/gi, "").trim();
 
   return (
-    `<figure class="figure${size}">` +
-    `<div class="frame"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" /></div>` +
-    (caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "") +
+    `<figure>` +
+    `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" />` +
+    (title ? `<figcaption>${escapeHtml(title)}</figcaption>` : "") +
     `</figure>`
   );
 };
@@ -137,14 +130,20 @@ function isValidDate(d) {
   return d instanceof Date && !Number.isNaN(d.getTime());
 }
 
-function formatDate(date) {
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+// 09.06.26 (lists)
+function shortDate(date) {
   if (!isValidDate(date)) return "";
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return `${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}.${String(date.getUTCFullYear()).slice(-2)}`;
+}
+
+// 09.06.2026 (post header)
+function longDate(date) {
+  if (!isValidDate(date)) return "";
+  return `${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}.${date.getUTCFullYear()}`;
 }
 
 function isoDate(date) {
@@ -173,13 +172,18 @@ function fill(template, values) {
   );
 }
 
-function renderPage({ title, description, content, base, ogType = "website" }) {
+function renderPage({ title, description, content, base, ogType = "website", nav = "" }) {
   return fill(baseTemplate, {
     title: escapeHtml(title),
     description: escapeHtml(description || SITE_DESCRIPTION),
     ogType,
     content,
     base,
+    year: String(new Date().getUTCFullYear()),
+    navHome: nav === "home" ? "active" : "",
+    navBlog: nav === "blog" ? "active" : "",
+    navFavourites: nav === "favourites" ? "active" : "",
+    navAbout: nav === "about" ? "active" : "",
   });
 }
 
@@ -194,6 +198,81 @@ function copyDir(src, dest) {
   }
 }
 
+function postHref(post, base) {
+  return `${base}/posts/${post.category}/${post.slug}.html`;
+}
+
+// One row in a post list. `withCategory` adds the right-hand category column
+// (blog page); without it the title spans the remaining width (home page).
+function postRow(post, base, withCategory) {
+  const title = escapeHtml(post.title);
+  const date = `<time datetime="${isoDate(post.date)}">${shortDate(post.date) || "undated"}</time>`;
+  if (withCategory) {
+    return `<article class="post-row">
+  <div class="grid">
+    <div class="col-2">${date}</div>
+    <div class="col-8"><a href="${postHref(post, base)}"><h2>${title}</h2></a></div>
+    <div class="col-2 md-right"><span class="cat">${escapeHtml(post.category)}</span></div>
+  </div>
+</article>`;
+  }
+  return `<article class="post-row">
+  <div class="grid">
+    <div class="col-2">${date}</div>
+    <div class="col-10"><a href="${postHref(post, base)}"><h3>${title}</h3></a></div>
+  </div>
+</article>`;
+}
+
+function relatedBlock(post, all, base) {
+  const same = all.filter((p) => p !== post && p.category === post.category);
+  const others = all.filter((p) => p !== post && p.category !== post.category);
+  const picks = [...same, ...others].slice(0, RELATED_COUNT);
+  if (picks.length === 0) return "";
+  const items = picks
+    .map(
+      (p) => `<a href="${postHref(p, base)}">
+        <time datetime="${isoDate(p.date)}">${longDate(p.date) || "undated"}</time>
+        <span class="title">${escapeHtml(p.title)}</span>
+      </a>`
+    )
+    .join("\n      ");
+  return `<nav class="related" aria-label="Related posts">
+    <p class="muted-label">Related Posts</p>
+    <div class="items">
+      ${items}
+    </div>
+  </nav>`;
+}
+
+function rssFeed(all) {
+  const items = all
+    .filter((p) => isValidDate(p.date))
+    .slice(0, 20)
+    .map(
+      (p) => `    <item>
+      <title>${escapeHtml(p.title)}</title>
+      <link>${SITE_URL}/posts/${p.category}/${p.slug}.html</link>
+      <guid>${SITE_URL}/posts/${p.category}/${p.slug}.html</guid>
+      <pubDate>${p.date.toUTCString()}</pubDate>
+      <category>${escapeHtml(p.category)}</category>
+      <description>${escapeHtml(p.description)}</description>
+    </item>`
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>${SITE_NAME}</title>
+    <link>${SITE_URL}/</link>
+    <description>${escapeHtml(SITE_DESCRIPTION)}</description>
+    <language>en</language>
+${items}
+  </channel>
+</rss>
+`;
+}
+
 // ---------------------------------------------------------------------------
 // Build
 // ---------------------------------------------------------------------------
@@ -204,8 +283,8 @@ const postTemplate = fs.readFileSync(`${TEMPLATE_DIR}/post.html`, "utf-8");
 const indexTemplate = fs.readFileSync(`${TEMPLATE_DIR}/index.html`, "utf-8");
 const blogTemplate = fs.readFileSync(`${TEMPLATE_DIR}/blog.html`, "utf-8");
 
+// Collect posts
 const posts = [];
-
 const categoryDirs = fs
   .readdirSync(POSTS_DIR)
   .filter((f) => fs.statSync(path.join(POSTS_DIR, f)).isDirectory() && f !== "img")
@@ -213,45 +292,23 @@ const categoryDirs = fs
 
 for (const category of categoryDirs) {
   const categoryDir = path.join(POSTS_DIR, category);
-  const distCategoryDir = path.join(DIST_DIR, "posts", category);
-  fs.mkdirSync(distCategoryDir, { recursive: true });
-
-  const files = fs.readdirSync(categoryDir).filter((f) => f.endsWith(".md"));
-
-  for (const file of files) {
+  for (const file of fs.readdirSync(categoryDir).filter((f) => f.endsWith(".md"))) {
     const content = fs.readFileSync(path.join(categoryDir, file), "utf-8");
     const { attributes, body } = fm(content);
     const html = renderMarkdown(body);
     const slug = slugify(file);
-    const title = attributes.title || slug;
     const date = new Date(attributes.date);
-
     if (!isValidDate(date)) {
       console.warn(`Warning: invalid date "${attributes.date}" in posts/${category}/${file}`);
     }
-
-    posts.push({ slug, title, date, category, html });
-
-    const postHtml = fill(postTemplate, {
-      title: escapeHtml(title),
-      date: formatDate(date) || "undated",
-      isoDate: isoDate(date),
-      category: escapeHtml(category),
-      content: html,
-      base: "../..",
+    posts.push({
+      slug,
+      title: attributes.title || slug,
+      date,
+      category,
+      html,
+      description: attributes.description || excerpt(html),
     });
-
-    fs.writeFileSync(
-      `${distCategoryDir}/${slug}.html`,
-      renderPage({
-        title: `${title} | ${SITE_NAME}`,
-        description: attributes.description || excerpt(html),
-        content: postHtml,
-        base: "../..",
-        ogType: "article",
-      })
-    );
-    console.log(`Built: posts/${category}/${slug}.html`);
   }
 }
 
@@ -262,59 +319,53 @@ posts.sort((a, b) => {
   return bv - av;
 });
 
-// Group by year (like the reference design), keeping category as a filter.
-const postsByYear = new Map();
+// Post pages
 for (const post of posts) {
-  const year = isValidDate(post.date) ? String(post.date.getUTCFullYear()) : "undated";
-  if (!postsByYear.has(year)) postsByYear.set(year, []);
-  postsByYear.get(year).push(post);
-}
+  const base = "../..";
+  const distDir = path.join(DIST_DIR, "posts", post.category);
+  fs.mkdirSync(distDir, { recursive: true });
 
-let postIndex = 0;
-let yearIndex = 0;
-let postListHtml = "";
-for (const [year, yearPosts] of postsByYear) {
-  const items = yearPosts
-    .map((p) => {
-      const delay = (0.3 + postIndex++ * 0.05).toFixed(2);
-      return `      <li data-title="${escapeHtml(p.title)}" data-category="${escapeHtml(p.category)}" style="animation-delay: ${delay}s">
-        <div class="post-item">
-          <a href="posts/${p.category}/${p.slug}.html" class="group">
-            <span class="corners" aria-hidden="true"></span>
-            <h3>${escapeHtml(p.title)}</h3>
-            <span class="tag">${escapeHtml(p.category)}</span>
-            <time datetime="${isoDate(p.date)}">${formatDate(p.date) || "undated"}</time>
-          </a>
-        </div>
-      </li>`;
+  const postHtml = fill(postTemplate, {
+    title: escapeHtml(post.title),
+    date: longDate(post.date) || "undated",
+    isoDate: isoDate(post.date),
+    category: escapeHtml(post.category),
+    content: post.html,
+    related: relatedBlock(post, posts, base),
+    base,
+  });
+
+  fs.writeFileSync(
+    `${distDir}/${post.slug}.html`,
+    renderPage({
+      title: `${post.title} | ${SITE_NAME}`,
+      description: post.description,
+      content: postHtml,
+      base,
+      ogType: "article",
+      nav: "blog",
     })
-    .join("\n");
-
-  const delay = (0.2 + yearIndex++ * 0.1).toFixed(2);
-  postListHtml += `  <div class="year-group" style="animation-delay: ${delay}s">
-    <h2 id="year-${year}">${year}</h2>
-    <ul class="post-list">
-${items}
-    </ul>
-  </div>\n`;
+  );
+  console.log(`Built: posts/${post.category}/${post.slug}.html`);
 }
 
-const categories = [...new Set(posts.map((p) => p.category))];
-const categoryOptions = categories
-  .map(
-    (c) =>
-      `<button type="button" role="option" data-value="${escapeHtml(c)}" aria-selected="false">${escapeHtml(c)}</button>`
-  )
-  .join("\n          ");
+// Blog index
+const years = posts.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
+const firstYear = years.length ? Math.min(...years) : new Date().getUTCFullYear();
 
-// Writing (blog index)
 fs.writeFileSync(
   `${DIST_DIR}/blog.html`,
   renderPage({
-    title: `writing | ${SITE_NAME}`,
+    title: `Blog | ${SITE_NAME}`,
     description: "Notes about tech, thoughts about life, and things I am still figuring out.",
-    content: fill(blogTemplate, { posts: postListHtml, categoryOptions, base: "." }),
+    content: fill(blogTemplate, {
+      posts: posts.map((p) => postRow(p, ".", true)).join("\n"),
+      postCount: String(posts.length),
+      firstYear: String(firstYear),
+      base: ".",
+    }),
     base: ".",
+    nav: "blog",
   })
 );
 console.log("Built: blog.html");
@@ -323,10 +374,17 @@ console.log("Built: blog.html");
 fs.writeFileSync(
   `${DIST_DIR}/index.html`,
   renderPage({
-    title: SITE_NAME,
+    title: `${SITE_NAME} | Jeff Chung`,
     description: SITE_DESCRIPTION,
-    content: fill(indexTemplate, { base: "." }),
+    content: fill(indexTemplate, {
+      recentPosts: posts
+        .slice(0, RECENT_ON_HOME)
+        .map((p) => postRow(p, ".", false))
+        .join("\n"),
+      base: ".",
+    }),
     base: ".",
+    nav: "home",
   })
 );
 console.log("Built: index.html");
@@ -335,24 +393,25 @@ console.log("Built: index.html");
 for (const page of ["about", "favourites"]) {
   const file = `${TEMPLATE_DIR}/${page}.html`;
   if (!fs.existsSync(file)) continue;
-  const pageContent = fill(fs.readFileSync(file, "utf-8"), { base: "." });
+  const label = page.charAt(0).toUpperCase() + page.slice(1);
   fs.writeFileSync(
     `${DIST_DIR}/${page}.html`,
     renderPage({
-      title: `${page} | ${SITE_NAME}`,
+      title: `${label} | ${SITE_NAME}`,
       description: SITE_DESCRIPTION,
-      content: pageContent,
+      content: fill(fs.readFileSync(file, "utf-8"), { base: "." }),
       base: ".",
+      nav: page,
     })
   );
   console.log(`Built: ${page}.html`);
 }
 
-// Static assets
+// Feed + static assets
+fs.writeFileSync(`${DIST_DIR}/feed.xml`, rssFeed(posts));
 fs.copyFileSync("styles.css", `${DIST_DIR}/styles.css`);
-fs.copyFileSync("site.js", `${DIST_DIR}/site.js`);
 copyDir(path.join(POSTS_DIR, "img"), path.join(DIST_DIR, "posts", "img"));
 if (fs.existsSync("CNAME")) fs.copyFileSync("CNAME", `${DIST_DIR}/CNAME`);
-console.log("Copied: styles.css, site.js, posts/img, CNAME");
+console.log("Built: feed.xml; copied styles.css, posts/img, CNAME");
 
 console.log("\nBuild complete!");

@@ -5,18 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{title}}</title>
     <meta name="description" content="{{description}}" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#c62828" />
     <meta property="og:title" content="{{title}}" />
     <meta property="og:description" content="{{description}}" />
     <meta property="og:type" content="{{ogType}}" />
     <meta property="og:site_name" content="foodchain" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:creator" content="@jeffoodchain" />
+    <link rel="alternate" type="application/rss+xml" title="foodchain" href="{{base}}/feed.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;900&family=Instrument+Serif:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="{{base}}/styles.css" />
     <link
@@ -25,24 +26,69 @@
     />
   </head>
   <body>
-    <main class="page">
+    <header class="site-header">
+      <nav class="nav wrap" aria-label="Main" id="nav">
+        <div class="row">
+          <ul class="desktop">
+            <li><a href="{{base}}/" class="{{navHome}}">Home</a></li>
+            <li><a href="{{base}}/blog.html" class="{{navBlog}}">Blog</a></li>
+            <li><a href="{{base}}/favourites.html" class="{{navFavourites}}">Favourites</a></li>
+            <li><a href="{{base}}/about.html" class="{{navAbout}}">About</a></li>
+          </ul>
+          <button id="menu-toggle" type="button" class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+        <ul class="mobile-menu" id="mobile-menu">
+          <li><a href="{{base}}/" class="{{navHome}}">Home</a></li>
+          <li><a href="{{base}}/blog.html" class="{{navBlog}}">Blog</a></li>
+          <li><a href="{{base}}/favourites.html" class="{{navFavourites}}">Favourites</a></li>
+          <li><a href="{{base}}/about.html" class="{{navAbout}}">About</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
       {{content}}
     </main>
 
-    <footer class="site-footer" aria-hidden="true">
-      <span class="big">foodchain</span>
-      <div class="grid"></div>
-      <div class="gradient"></div>
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="grid">
+          <div class="col-6">
+            <p class="mark">foodchain</p>
+            <p class="year">{{year}}</p>
+          </div>
+          <div class="col-6">
+            <div class="links">
+              <a href="{{base}}/blog.html">Blog</a>
+              <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
+              <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
+              <a href="mailto:cfc.dev009@gmail.com">Email</a>
+              <a href="{{base}}/feed.xml">RSS</a>
+            </div>
+          </div>
+        </div>
+      </div>
     </footer>
 
-    <script src="{{base}}/site.js" defer></script>
+    <script>
+      (function () {
+        var nav = document.getElementById("nav");
+        var btn = document.getElementById("menu-toggle");
+        if (!nav || !btn) return;
+        btn.addEventListener("click", function () {
+          var open = nav.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(open));
+        });
+      })();
+    </script>
     <script type="module">
       if (document.querySelector("pre.mermaid")) {
-        const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         const { default: mermaid } = await import(
           "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
         );
-        mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral" });
+        mermaid.initialize({ startOnLoad: true, theme: "neutral" });
       }
     </script>
   </body>

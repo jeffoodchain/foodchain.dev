@@ -8,7 +8,7 @@ import { spawn } from "child_process";
 
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = path.resolve("dist");
-const WATCH = ["posts", "templates", "styles.css", "site.js", "build.js"];
+const WATCH = ["posts", "templates", "styles.css", "build.js"];
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
