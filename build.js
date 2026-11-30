@@ -17,6 +17,7 @@ const SITE_DESCRIPTION =
   "Jeff Chung's personal blog: notes about tech, thoughts about life, and what I love.";
 const RECENT_ON_HOME = 5;
 const RELATED_COUNT = 3;
+const PAGE_SIZE = 20;
 
 // ---------------------------------------------------------------------------
 // Markdown
@@ -157,6 +158,7 @@ function slugify(filename) {
 function excerpt(html, max = 160) {
   const text = html
     .replace(/<pre[\s\S]*?<\/pre>/g, " ")
+    .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z#0-9]+;/gi, " ")
     .replace(/\s+/g, " ")
@@ -172,19 +174,27 @@ function fill(template, values) {
   );
 }
 
-function renderPage({ title, description, content, base, ogType = "website", nav = "" }) {
+function renderPage({ title, description, content, base, ogType = "website", nav = "", path = "" }) {
   return fill(baseTemplate, {
     title: escapeHtml(title),
     description: escapeHtml(description || SITE_DESCRIPTION),
     ogType,
     content,
     base,
+    canonical: `${SITE_URL}/${path}`,
     year: String(new Date().getUTCFullYear()),
     navHome: nav === "home" ? "active" : "",
+    navProjects: nav === "projects" ? "active" : "",
     navBlog: nav === "blog" ? "active" : "",
-    navFavourites: nav === "favourites" ? "active" : "",
     navAbout: nav === "about" ? "active" : "",
   });
+}
+
+function writePage(relPath, opts) {
+  const full = path.join(DIST_DIR, relPath);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, renderPage({ ...opts, path: relPath }));
+  console.log(`Built: ${relPath}`);
 }
 
 function copyDir(src, dest) {
@@ -245,6 +255,133 @@ function relatedBlock(post, all, base) {
   </nav>`;
 }
 
+// Row on a topic page: date, larger title, and the post's description.
+function categoryRow(post, base) {
+  return `<article class="post-row">
+  <div class="grid">
+    <div class="col-2"><time datetime="${isoDate(post.date)}">${shortDate(post.date) || "undated"}</time></div>
+    <div class="col-8">
+      <a href="${postHref(post, base)}"><h2>${escapeHtml(post.title)}</h2></a>
+      <p class="summary">${escapeHtml(post.description)}</p>
+    </div>
+  </div>
+</article>`;
+}
+
+function pageHref(n, base) {
+  return n === 1 ? `${base}/blog.html` : `${base}/blog/${n}.html`;
+}
+
+function pagination(current, total, base) {
+  if (total <= 1) return "";
+  const links = [];
+  const show = new Set([1, 2, 3, 4, 5, total, current - 1, current, current + 1]);
+  let last = 0;
+  for (let n = 1; n <= total; n++) {
+    if (!show.has(n)) continue;
+    if (n - last > 1) links.push('<span class="gap">...</span>');
+    links.push(
+      `<a href="${pageHref(n, base)}"${n === current ? ' class="current"' : ""}>${pad(n)}</a>`
+    );
+    last = n;
+  }
+  return `<nav class="pagination" aria-label="Pagination">
+  <span>Page ${current} of ${total}</span>
+  <div class="pages">${links.join("\n    ")}</div>
+</nav>`;
+}
+
+function archiveYears(all, base) {
+  const byYear = new Map();
+  for (const p of all) {
+    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : "undated";
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y).push(p);
+  }
+  let html = "";
+  for (const [year, list] of byYear) {
+    const items = list
+      .map(
+        (p) => `<li>
+          <time datetime="${isoDate(p.date)}">${shortDate(p.date) || "—"}</time>
+          <a href="${postHref(p, base)}">${escapeHtml(p.title)}</a>
+        </li>`
+      )
+      .join("\n        ");
+    html += `<section class="archive-year">
+    <div class="grid">
+      <div class="col-2">
+        <h2>${year}</h2>
+        <p class="n">${list.length} ${list.length === 1 ? "post" : "posts"}</p>
+      </div>
+      <div class="col-10">
+        <ul>
+        ${items}
+        </ul>
+      </div>
+    </div>
+  </section>\n`;
+  }
+  return html;
+}
+
+function projectRows(list) {
+  return list
+    .map((pr) => {
+      const started = new Date(pr.started);
+      const updates = (pr.updates || [])
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+      const lastTouched = updates[0] ? new Date(updates[0].date) : null;
+      const links = [
+        pr.code ? `<a href="${escapeHtml(pr.code)}" target="_blank" rel="noopener noreferrer">Code</a>` : "",
+        pr.url ? `<a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer">Visit</a>` : "",
+      ]
+        .filter(Boolean)
+        .join("\n        ");
+      const updateList = updates.length
+        ? `<ul class="updates">
+        ${updates
+          .slice(0, 3)
+          .map(
+            (u) => `<li>
+          <time datetime="${isoDate(new Date(u.date))}">${longDate(new Date(u.date))}</time>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+          <span class="note">${escapeHtml(u.note)}</span>
+        </li>`
+          )
+          .join("\n        ")}
+      </ul>`
+        : "";
+      const tags = (pr.tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("\n        ");
+      return `<article class="project-row">
+  <div class="grid">
+    <div class="col-4">
+      <h3>${escapeHtml(pr.name)}</h3>
+      <p class="meta"><span class="k">Started</span> <time datetime="${isoDate(started)}">${longDate(started)}</time></p>
+      ${lastTouched ? `<p class="meta"><span class="k">Last touched</span> <time class="now" datetime="${isoDate(lastTouched)}">${longDate(lastTouched)}</time></p>` : ""}
+      ${links ? `<div class="project-links">\n        ${links}\n      </div>` : ""}
+    </div>
+    <div class="col-5">
+      <p class="desc">${escapeHtml(pr.description)}</p>
+      ${updateList}
+    </div>
+    <div class="col-3">
+      <div class="tags">
+        ${tags}
+      </div>
+    </div>
+  </div>
+</article>`;
+    })
+    .join("\n");
+}
+
+function sitemap(paths) {
+  const urls = paths.map((p) => `  <url><loc>${SITE_URL}/${p}</loc></url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
 function rssFeed(all) {
   const items = all
     .filter((p) => isValidDate(p.date))
@@ -282,6 +419,11 @@ const baseTemplate = fs.readFileSync(`${TEMPLATE_DIR}/base.html`, "utf-8");
 const postTemplate = fs.readFileSync(`${TEMPLATE_DIR}/post.html`, "utf-8");
 const indexTemplate = fs.readFileSync(`${TEMPLATE_DIR}/index.html`, "utf-8");
 const blogTemplate = fs.readFileSync(`${TEMPLATE_DIR}/blog.html`, "utf-8");
+const archiveTemplate = fs.readFileSync(`${TEMPLATE_DIR}/archive.html`, "utf-8");
+const categoryTemplate = fs.readFileSync(`${TEMPLATE_DIR}/category.html`, "utf-8");
+const projectsTemplate = fs.readFileSync(`${TEMPLATE_DIR}/projects.html`, "utf-8");
+const projects = fs.existsSync("projects.json") ? JSON.parse(fs.readFileSync("projects.json", "utf-8")) : [];
+const sitemapPaths = [];
 
 // Collect posts
 const posts = [];
@@ -335,83 +477,143 @@ for (const post of posts) {
     base,
   });
 
-  fs.writeFileSync(
-    `${distDir}/${post.slug}.html`,
-    renderPage({
-      title: `${post.title} | ${SITE_NAME}`,
-      description: post.description,
-      content: postHtml,
-      base,
-      ogType: "article",
-      nav: "blog",
-    })
-  );
-  console.log(`Built: posts/${post.category}/${post.slug}.html`);
+  const rel = `posts/${post.category}/${post.slug}.html`;
+  sitemapPaths.push(rel);
+  writePage(rel, {
+    title: `${post.title} | ${SITE_NAME}`,
+    description: post.description,
+    content: postHtml,
+    base,
+    ogType: "article",
+    nav: "blog",
+  });
 }
 
-// Blog index
+// Blog index (paginated)
 const years = posts.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
 const firstYear = years.length ? Math.min(...years) : new Date().getUTCFullYear();
+const pageCount = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
 
-fs.writeFileSync(
-  `${DIST_DIR}/blog.html`,
-  renderPage({
-    title: `Blog | ${SITE_NAME}`,
+for (let n = 1; n <= pageCount; n++) {
+  const base = n === 1 ? "." : "..";
+  const slice = posts.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
+  const rel = n === 1 ? "blog.html" : `blog/${n}.html`;
+  sitemapPaths.push(rel);
+  writePage(rel, {
+    title: n === 1 ? `Blog | ${SITE_NAME}` : `Blog, page ${n} | ${SITE_NAME}`,
     description: "Notes about tech, thoughts about life, and things I am still figuring out.",
     content: fill(blogTemplate, {
-      posts: posts.map((p) => postRow(p, ".", true)).join("\n"),
+      posts: slice.map((p) => postRow(p, base, true)).join("\n") + "\n" + pagination(n, pageCount, base),
       postCount: String(posts.length),
       firstYear: String(firstYear),
-      base: ".",
+      base,
     }),
-    base: ".",
+    base,
     nav: "blog",
-  })
-);
-console.log("Built: blog.html");
+  });
+}
+
+// Topic (category) pages
+const categories = [...new Set(posts.map((p) => p.category))].sort();
+for (const cat of categories) {
+  const list = posts.filter((p) => p.category === cat);
+  const ys = list.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
+  const span = ys.length
+    ? Math.min(...ys) === Math.max(...ys)
+      ? String(Math.min(...ys))
+      : `${Math.min(...ys)}–${Math.max(...ys)}`
+    : "";
+  const name = cat.charAt(0).toUpperCase() + cat.slice(1);
+  const rel = `categories/${cat}.html`;
+  sitemapPaths.push(rel);
+  writePage(rel, {
+    title: `${name} | ${SITE_NAME}`,
+    description: `${list.length} ${list.length === 1 ? "article" : "articles"} about ${cat}.`,
+    content: fill(categoryTemplate, {
+      name: escapeHtml(name),
+      summary: `${list.length} ${list.length === 1 ? "article" : "articles"}${span ? ` spanning ${span}` : ""}`,
+      posts: list.map((p) => categoryRow(p, "..")).join("\n"),
+      base: "..",
+    }),
+    base: "..",
+    nav: "blog",
+  });
+}
+
+// Archive
+const yearSet = new Set(years);
+sitemapPaths.push("archive.html");
+writePage("archive.html", {
+  title: `Archive | ${SITE_NAME}`,
+  description: `Every post on ${SITE_NAME}, grouped by year.`,
+  content: fill(archiveTemplate, {
+    postCount: String(posts.length),
+    yearCount: String(yearSet.size || 1),
+    yearWord: yearSet.size === 1 ? "year" : "years",
+    topics: categories
+      .map(
+        (c) => `<li>
+            <a href="categories/${escapeHtml(c)}.html">${escapeHtml(c.charAt(0).toUpperCase() + c.slice(1))}</a>
+            <span>${posts.filter((p) => p.category === c).length} ${posts.filter((p) => p.category === c).length === 1 ? "post" : "posts"}</span>
+          </li>`
+      )
+      .join("\n          "),
+    years: archiveYears(posts, "."),
+    base: ".",
+  }),
+  base: ".",
+  nav: "blog",
+});
+
+// Projects
+sitemapPaths.push("projects.html");
+writePage("projects.html", {
+  title: `Projects | ${SITE_NAME}`,
+  description: "Work and side projects, past and present.",
+  content: fill(projectsTemplate, { projects: projectRows(projects), base: "." }),
+  base: ".",
+  nav: "projects",
+});
 
 // Home
-fs.writeFileSync(
-  `${DIST_DIR}/index.html`,
-  renderPage({
-    title: `${SITE_NAME} | Jeff Chung`,
-    description: SITE_DESCRIPTION,
-    content: fill(indexTemplate, {
-      recentPosts: posts
-        .slice(0, RECENT_ON_HOME)
-        .map((p) => postRow(p, ".", false))
-        .join("\n"),
-      base: ".",
-    }),
+sitemapPaths.unshift("");
+writePage("index.html", {
+  title: `${SITE_NAME} | Jeff Chung`,
+  description: SITE_DESCRIPTION,
+  content: fill(indexTemplate, {
+    recentPosts: posts
+      .slice(0, RECENT_ON_HOME)
+      .map((p) => postRow(p, ".", false))
+      .join("\n"),
     base: ".",
-    nav: "home",
-  })
-);
-console.log("Built: index.html");
+  }),
+  base: ".",
+  nav: "home",
+});
 
 // Static pages
 for (const page of ["about", "favourites"]) {
   const file = `${TEMPLATE_DIR}/${page}.html`;
   if (!fs.existsSync(file)) continue;
   const label = page.charAt(0).toUpperCase() + page.slice(1);
-  fs.writeFileSync(
-    `${DIST_DIR}/${page}.html`,
-    renderPage({
-      title: `${label} | ${SITE_NAME}`,
-      description: SITE_DESCRIPTION,
-      content: fill(fs.readFileSync(file, "utf-8"), { base: "." }),
-      base: ".",
-      nav: page,
-    })
-  );
-  console.log(`Built: ${page}.html`);
+  sitemapPaths.push(`${page}.html`);
+  writePage(`${page}.html`, {
+    title: `${label} | ${SITE_NAME}`,
+    description: SITE_DESCRIPTION,
+    content: fill(fs.readFileSync(file, "utf-8"), { base: "." }),
+    base: ".",
+    nav: page,
+  });
 }
 
 // Feed + static assets
 fs.writeFileSync(`${DIST_DIR}/feed.xml`, rssFeed(posts));
+fs.writeFileSync(`${DIST_DIR}/sitemap.xml`, sitemap(sitemapPaths));
+fs.writeFileSync(`${DIST_DIR}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 fs.copyFileSync("styles.css", `${DIST_DIR}/styles.css`);
+fs.copyFileSync("favicon.svg", `${DIST_DIR}/favicon.svg`);
 copyDir(path.join(POSTS_DIR, "img"), path.join(DIST_DIR, "posts", "img"));
 if (fs.existsSync("CNAME")) fs.copyFileSync("CNAME", `${DIST_DIR}/CNAME`);
-console.log("Built: feed.xml; copied styles.css, posts/img, CNAME");
+console.log("Built: feed.xml, sitemap.xml, robots.txt; copied styles.css, favicon.svg, posts/img, CNAME");
 
 console.log("\nBuild complete!");
