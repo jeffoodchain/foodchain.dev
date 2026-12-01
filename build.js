@@ -728,15 +728,16 @@ writePage("archive.html", {
 
 // PR wall (projects + pull requests)
 {
-  const { prs, source } = await loadPullRequests();
-  console.log(`PR wall: ${prs.length} pull requests (${source})`);
+  const loaded = await loadPullRequests();
+  // Only open source work: PRs to repositories owned by someone else.
+  const isOwn = (repo) => repo.split("/")[0].toLowerCase() === GITHUB_USER.toLowerCase();
+  const prs = loaded.prs.filter((p) => !isOwn(p.repo));
+  console.log(`PR wall: ${prs.length} open source pull requests (${loaded.source}, ${loaded.prs.length - prs.length} to own repos skipped)`);
   prs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const isOwn = (repo) => repo.split("/")[0].toLowerCase() === GITHUB_USER.toLowerCase();
-  const external = groupByRepo(prs.filter((p) => !isOwn(p.repo)));
-  const own = groupByRepo(prs.filter((p) => isOwn(p.repo)));
+  const external = groupByRepo(prs);
   const count = (s) => prs.filter((p) => p.state === s).length;
-  const repoCount = external.length + own.length;
+  const repoCount = external.length;
   const prYears = prs.map((p) => new Date(p.created_at).getUTCFullYear()).filter(Number.isFinite);
   const since = prYears.length ? Math.min(...prYears) : new Date().getUTCFullYear();
 
@@ -747,27 +748,20 @@ writePage("archive.html", {
     external.length
       ? wallSection(
           "Contributions",
-          `${external.reduce((n, g) => n + g.list.length, 0)} pull requests to ${external.length} open source repositories`,
+          `Open source repositories I've sent pull requests to`,
           `<div class="wall">\n      ${wallTiles(external)}\n    </div>`
         )
       : "",
-    own.length
-      ? wallSection(
-          "My repositories",
-          `${own.reduce((n, g) => n + g.list.length, 0)} pull requests to my own repositories and forks`,
-          `<div class="wall">\n      ${wallTiles(own)}\n    </div>`
-        )
-      : "",
-    prs.length ? wallSection("Recent", "The latest pull requests, newest first", prRows(prs.slice(0, RECENT_PRS)), "recent") : "",
+    prs.length ? wallSection("Recent", "The latest open source pull requests, newest first", prRows(prs.slice(0, RECENT_PRS)), "recent") : "",
   ].join("\n\n  ");
 
   sitemapPaths.push("pr-wall.html");
   writePage("pr-wall.html", {
     title: `PR Wall | ${SITE_NAME}`,
-    description: `${prs.length} public pull requests across ${repoCount} repositories, plus the projects I build.`,
+    description: `${prs.length} open source pull requests across ${repoCount} repositories, plus the projects I build.`,
     content: fill(prWallTemplate, {
       summary: prs.length
-        ? `${prs.length} pull requests to ${repoCount} repositories, ${since} - present`
+        ? `${prs.length} open source pull requests to ${repoCount} repositories, ${since} - present`
         : "Projects and pull requests",
       merged: String(count("merged")),
       open: String(count("open")),
