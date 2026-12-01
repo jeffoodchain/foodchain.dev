@@ -1,0 +1,1415 @@
+[
+  {
+    "repo": "flyteorg/flyte",
+    "number": 8498,
+    "title": "fix(idl): rename ActionMetadata.funtion_name to function_name",
+    "url": "https://github.com/flyteorg/flyte/pull/8498",
+    "state": "open",
+    "created_at": "2026-12-01T03:39:05Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/foodchain.dev",
+    "number": 3,
+    "title": "Restyle site after mattmichie.com (Swiss-style black/white with red accent)",
+    "url": "https://github.com/jeffoodchain/foodchain.dev/pull/3",
+    "state": "open",
+    "created_at": "2026-11-30T14:13:00Z",
+    "merged_at": null
+  },
+  {
+    "repo": "flyteorg/flyte",
+    "number": 8414,
+    "title": "fix: apply the run-level service account and security.service_account setting to task pods",
+    "url": "https://github.com/flyteorg/flyte/pull/8414",
+    "state": "merged",
+    "created_at": "2026-11-16T12:08:33Z",
+    "merged_at": "2026-11-16T19:35:19Z"
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 7,
+    "title": "Serve LightClientEpochDataByRange",
+    "url": "https://github.com/jeffoodchain/prysm/pull/7",
+    "state": "merged",
+    "created_at": "2026-11-02T21:09:24Z",
+    "merged_at": "2026-11-30T13:40:36Z"
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 6,
+    "title": "Lc backfill era performance fix",
+    "url": "https://github.com/jeffoodchain/prysm/pull/6",
+    "state": "merged",
+    "created_at": "2026-10-30T10:25:49Z",
+    "merged_at": "2026-10-30T10:25:58Z"
+  },
+  {
+    "repo": "OffchainLabs/prysm",
+    "number": 17800,
+    "title": "Lc backfill era performance fix",
+    "url": "https://github.com/OffchainLabs/prysm/pull/17800",
+    "state": "closed",
+    "created_at": "2026-10-30T10:22:07Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 5,
+    "title": "Add prysmctl command to build light client epoch data from era files",
+    "url": "https://github.com/jeffoodchain/prysm/pull/5",
+    "state": "merged",
+    "created_at": "2026-10-23T11:27:46Z",
+    "merged_at": "2026-10-23T11:49:41Z"
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 4,
+    "title": "Build light client epoch data from era files",
+    "url": "https://github.com/jeffoodchain/prysm/pull/4",
+    "state": "merged",
+    "created_at": "2026-10-21T13:46:47Z",
+    "merged_at": "2026-10-21T13:58:40Z"
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 3,
+    "title": "feat: add light client backfill epoch data builder.",
+    "url": "https://github.com/jeffoodchain/prysm/pull/3",
+    "state": "merged",
+    "created_at": "2026-10-19T04:52:59Z",
+    "merged_at": "2026-10-19T04:53:13Z"
+  },
+  {
+    "repo": "OffchainLabs/prysm",
+    "number": 17731,
+    "title": "Lc backfill builder",
+    "url": "https://github.com/OffchainLabs/prysm/pull/17731",
+    "state": "closed",
+    "created_at": "2026-10-19T04:49:45Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 2,
+    "title": "Lc backfill storage",
+    "url": "https://github.com/jeffoodchain/prysm/pull/2",
+    "state": "merged",
+    "created_at": "2026-10-13T15:37:04Z",
+    "merged_at": "2026-10-13T15:38:05Z"
+  },
+  {
+    "repo": "jeffoodchain/foodchain.dev",
+    "number": 2,
+    "title": "Redesign site in a minimal mono/serif style with a dedicated writing page",
+    "url": "https://github.com/jeffoodchain/foodchain.dev/pull/2",
+    "state": "merged",
+    "created_at": "2026-10-07T07:23:37Z",
+    "merged_at": "2026-10-07T07:28:33Z"
+  },
+  {
+    "repo": "jeffoodchain/prysm",
+    "number": 1,
+    "title": "Feat: add SyncAggregateProof for Altair through Gloas",
+    "url": "https://github.com/jeffoodchain/prysm/pull/1",
+    "state": "merged",
+    "created_at": "2026-10-07T06:04:45Z",
+    "merged_at": "2026-10-07T06:24:34Z"
+  },
+  {
+    "repo": "apache/asyncband",
+    "number": 351,
+    "title": "refactor(rwlock): move guard permits into access tokens",
+    "url": "https://github.com/apache/asyncband/pull/351",
+    "state": "merged",
+    "created_at": "2026-10-05T18:46:59Z",
+    "merged_at": "2026-10-10T02:41:18Z"
+  },
+  {
+    "repo": "flyteorg/flyte",
+    "number": 8116,
+    "title": "feat: Emit action events as Kubernetes Events",
+    "url": "https://github.com/flyteorg/flyte/pull/8116",
+    "state": "merged",
+    "created_at": "2026-10-03T12:10:42Z",
+    "merged_at": "2026-11-25T01:23:40Z"
+  },
+  {
+    "repo": "OffchainLabs/prysm",
+    "number": 17521,
+    "title": "Feat: Lc backfill data type",
+    "url": "https://github.com/OffchainLabs/prysm/pull/17521",
+    "state": "open",
+    "created_at": "2026-09-19T08:37:26Z",
+    "merged_at": null
+  },
+  {
+    "repo": "apache/datasketches-rust",
+    "number": 264,
+    "title": "refactor: remove the rand runtime dependency and add common random bit function",
+    "url": "https://github.com/apache/datasketches-rust/pull/264",
+    "state": "merged",
+    "created_at": "2026-09-02T09:29:52Z",
+    "merged_at": "2026-09-02T13:59:22Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 378,
+    "title": "update jeff week 10 and 11",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/378",
+    "state": "merged",
+    "created_at": "2026-08-31T15:45:35Z",
+    "merged_at": "2026-09-02T09:40:54Z"
+  },
+  {
+    "repo": "apache/datasketches-rust",
+    "number": 248,
+    "title": "feat: Implement KLLSketch",
+    "url": "https://github.com/apache/datasketches-rust/pull/248",
+    "state": "merged",
+    "created_at": "2026-08-30T14:37:11Z",
+    "merged_at": "2026-09-02T03:59:41Z"
+  },
+  {
+    "repo": "flyteorg/flyte-sdk",
+    "number": 1508,
+    "title": "fix(code-bundle): rebuild after source changes",
+    "url": "https://github.com/flyteorg/flyte-sdk/pull/1508",
+    "state": "merged",
+    "created_at": "2026-08-30T09:44:38Z",
+    "merged_at": "2026-09-02T17:58:06Z"
+  },
+  {
+    "repo": "apache/datasketches-rust",
+    "number": 220,
+    "title": "fix: compactor merge",
+    "url": "https://github.com/apache/datasketches-rust/pull/220",
+    "state": "merged",
+    "created_at": "2026-08-25T07:49:25Z",
+    "merged_at": "2026-08-25T09:19:14Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 326,
+    "title": "feat: update week 6-8",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/326",
+    "state": "merged",
+    "created_at": "2026-08-14T10:10:10Z",
+    "merged_at": "2026-08-14T11:49:23Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 322,
+    "title": "prysm light client backfill proposal",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/322",
+    "state": "merged",
+    "created_at": "2026-08-12T14:27:36Z",
+    "merged_at": "2026-10-14T19:21:37Z"
+  },
+  {
+    "repo": "jeffoodchain/tmind",
+    "number": 4,
+    "title": "feat: 繁中 / EN language switcher",
+    "url": "https://github.com/jeffoodchain/tmind/pull/4",
+    "state": "open",
+    "created_at": "2026-07-24T15:04:48Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/tmind",
+    "number": 3,
+    "title": "Set up dev environment + AGENTS.md cloud notes",
+    "url": "https://github.com/jeffoodchain/tmind/pull/3",
+    "state": "open",
+    "created_at": "2026-07-24T09:45:26Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/tmind",
+    "number": 2,
+    "title": "MVP: log, review, mirror + VIX/TAIEX stamp-on-log",
+    "url": "https://github.com/jeffoodchain/tmind/pull/2",
+    "state": "open",
+    "created_at": "2026-07-24T08:59:35Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/tmind",
+    "number": 1,
+    "title": "Initialize Tmind scaffold + agent docs/plan",
+    "url": "https://github.com/jeffoodchain/tmind/pull/1",
+    "state": "merged",
+    "created_at": "2026-07-24T07:15:51Z",
+    "merged_at": "2026-07-24T07:39:03Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 223,
+    "title": "Jeff week4 and 5 update",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/223",
+    "state": "merged",
+    "created_at": "2026-07-20T15:22:25Z",
+    "merged_at": "2026-07-21T14:29:09Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 149,
+    "title": "update week 3",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/149",
+    "state": "merged",
+    "created_at": "2026-07-07T10:16:19Z",
+    "merged_at": "2026-07-07T10:34:39Z"
+  },
+  {
+    "repo": "ReamLabs/leanstart",
+    "number": 6,
+    "title": "fix: update installation script url",
+    "url": "https://github.com/ReamLabs/leanstart/pull/6",
+    "state": "closed",
+    "created_at": "2026-07-07T05:35:59Z",
+    "merged_at": null
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 107,
+    "title": "update jeff week 2",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/107",
+    "state": "merged",
+    "created_at": "2026-06-29T07:45:28Z",
+    "merged_at": "2026-06-30T05:46:41Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 75,
+    "title": "update week 1",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/75",
+    "state": "merged",
+    "created_at": "2026-06-22T15:24:34Z",
+    "merged_at": "2026-06-25T13:30:30Z"
+  },
+  {
+    "repo": "eth-protocol-fellows/cohort-seven",
+    "number": 44,
+    "title": "Add week 0 dev update for jeff chung",
+    "url": "https://github.com/eth-protocol-fellows/cohort-seven/pull/44",
+    "state": "merged",
+    "created_at": "2026-06-15T17:36:28Z",
+    "merged_at": "2026-06-17T09:04:13Z"
+  },
+  {
+    "repo": "jeffoodchain/stockhomes",
+    "number": 1,
+    "title": "新增搜尋逐條命中（KWIC）模式",
+    "url": "https://github.com/jeffoodchain/stockhomes/pull/1",
+    "state": "merged",
+    "created_at": "2026-06-04T10:22:09Z",
+    "merged_at": "2026-06-04T17:23:47Z"
+  },
+  {
+    "repo": "william00646-cloud/Podcast2Notebook",
+    "number": 1,
+    "title": "Async pipeline, AI transcript correction, Google Drive OAuth, redesigned UI, and Docker",
+    "url": "https://github.com/william00646-cloud/Podcast2Notebook/pull/1",
+    "state": "merged",
+    "created_at": "2026-05-17T12:54:02Z",
+    "merged_at": "2026-05-17T13:24:03Z"
+  },
+  {
+    "repo": "ChainSafe/zig-discv5",
+    "number": 2,
+    "title": "fix(small_buf_map): use *const Self for read methods to avoid use-after-stack-free",
+    "url": "https://github.com/ChainSafe/zig-discv5/pull/2",
+    "state": "open",
+    "created_at": "2026-05-08T07:13:53Z",
+    "merged_at": null
+  },
+  {
+    "repo": "ChainSafe/lodestar",
+    "number": 9326,
+    "title": "refactor: avoid ancestor walk when pruning payload envelope inputs",
+    "url": "https://github.com/ChainSafe/lodestar/pull/9326",
+    "state": "merged",
+    "created_at": "2026-05-05T05:24:19Z",
+    "merged_at": "2026-10-03T09:00:49Z"
+  },
+  {
+    "repo": "stephanieperng/Hamster-Game",
+    "number": 1,
+    "title": "Modular refactor + 18 feature iterations",
+    "url": "https://github.com/stephanieperng/Hamster-Game/pull/1",
+    "state": "open",
+    "created_at": "2026-05-02T03:56:43Z",
+    "merged_at": null
+  },
+  {
+    "repo": "zen-eth/eth-p2p-z",
+    "number": 124,
+    "title": "refactor: migrate lsquic to lsquic_zig.",
+    "url": "https://github.com/zen-eth/eth-p2p-z/pull/124",
+    "state": "open",
+    "created_at": "2026-04-27T08:46:13Z",
+    "merged_at": null
+  },
+  {
+    "repo": "ChainSafe/lodestar",
+    "number": 9238,
+    "title": "feat: backfill sync v2",
+    "url": "https://github.com/ChainSafe/lodestar/pull/9238",
+    "state": "closed",
+    "created_at": "2026-04-20T09:51:35Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/foodchain.dev",
+    "number": 1,
+    "title": "Update my thoughts after ethcc and fix the building and developing process",
+    "url": "https://github.com/jeffoodchain/foodchain.dev/pull/1",
+    "state": "merged",
+    "created_at": "2026-04-16T14:15:49Z",
+    "merged_at": "2026-04-16T14:16:41Z"
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 249,
+    "title": "feat(bls): adding fuzz test for bls",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/249",
+    "state": "merged",
+    "created_at": "2026-03-18T10:33:46Z",
+    "merged_at": "2026-03-30T14:16:28Z"
+  },
+  {
+    "repo": "ChainSafe/blst-z",
+    "number": 59,
+    "title": "adding fuzz tests",
+    "url": "https://github.com/ChainSafe/blst-z/pull/59",
+    "state": "closed",
+    "created_at": "2026-03-03T06:37:07Z",
+    "merged_at": null
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 197,
+    "title": "feat: binding more getters and methods",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/197",
+    "state": "merged",
+    "created_at": "2026-01-27T15:18:32Z",
+    "merged_at": "2026-01-29T18:46:38Z"
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 196,
+    "title": "feat: clock module",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/196",
+    "state": "closed",
+    "created_at": "2026-01-27T10:05:33Z",
+    "merged_at": null
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 182,
+    "title": "feat: binding beaconStateView getters",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/182",
+    "state": "merged",
+    "created_at": "2026-01-20T13:51:52Z",
+    "merged_at": "2026-01-28T03:59:39Z"
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 174,
+    "title": "feat: napi with `innerShuffleList`",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/174",
+    "state": "merged",
+    "created_at": "2026-01-16T09:39:40Z",
+    "merged_at": "2026-01-22T04:32:38Z"
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 10,
+    "title": "Feat/hash input",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/10",
+    "state": "open",
+    "created_at": "2025-12-24T03:16:09Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 9,
+    "title": "[WIP] Feat/set hash",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/9",
+    "state": "open",
+    "created_at": "2025-12-22T05:37:02Z",
+    "merged_at": null
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 122,
+    "title": "Feat/blinded block header tests",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/122",
+    "state": "closed",
+    "created_at": "2025-12-09T13:42:58Z",
+    "merged_at": null
+  },
+  {
+    "repo": "ChainSafe/lodestar-z",
+    "number": 116,
+    "title": "chore: deduplicate SignedBeaconBlockHeader and reuse the type from phase0",
+    "url": "https://github.com/ChainSafe/lodestar-z/pull/116",
+    "state": "merged",
+    "created_at": "2025-12-06T08:38:58Z",
+    "merged_at": "2025-12-07T08:16:22Z"
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 8,
+    "title": "Feat/update nbr hash circuits",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/8",
+    "state": "closed",
+    "created_at": "2025-12-03T08:59:30Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 7,
+    "title": "Feat/opt nbr hash",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/7",
+    "state": "closed",
+    "created_at": "2025-12-01T06:07:37Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 6,
+    "title": "test: add nbr_hasher testing",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/6",
+    "state": "closed",
+    "created_at": "2025-11-27T07:52:02Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 5,
+    "title": "fix: change node hasher to nbr hasher",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/5",
+    "state": "merged",
+    "created_at": "2025-11-27T06:58:12Z",
+    "merged_at": "2025-11-27T07:07:13Z"
+  },
+  {
+    "repo": "tokamak-network/syb-mvp-notebook",
+    "number": 1,
+    "title": "Feat/structured vouch replay",
+    "url": "https://github.com/tokamak-network/syb-mvp-notebook/pull/1",
+    "state": "closed",
+    "created_at": "2025-11-27T02:50:06Z",
+    "merged_at": null
+  },
+  {
+    "repo": "blockblaz/zeam",
+    "number": 392,
+    "title": "feat: add keypair cache",
+    "url": "https://github.com/blockblaz/zeam/pull/392",
+    "state": "merged",
+    "created_at": "2025-11-26T12:28:34Z",
+    "merged_at": "2025-11-27T21:12:50Z"
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 4,
+    "title": "feat: add build and test into ci",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/4",
+    "state": "merged",
+    "created_at": "2025-11-25T07:08:45Z",
+    "merged_at": "2025-11-26T04:29:58Z"
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 2,
+    "title": "Feat/add plonk verifier",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/2",
+    "state": "open",
+    "created_at": "2025-11-20T07:26:24Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/syb-circuits",
+    "number": 1,
+    "title": "Remove generated files and update .gitignore to exclude build artifacts",
+    "url": "https://github.com/tokamak-network/syb-circuits/pull/1",
+    "state": "merged",
+    "created_at": "2025-11-20T07:12:42Z",
+    "merged_at": "2025-11-20T07:17:35Z"
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance-mvp",
+    "number": 77,
+    "title": "Feat/v2 circuit impl",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance-mvp/pull/77",
+    "state": "closed",
+    "created_at": "2025-11-06T08:13:44Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/Tokamak-zk-EVM",
+    "number": 130,
+    "title": "[WIP] Refactor/cleanup libs structures",
+    "url": "https://github.com/tokamak-network/Tokamak-zk-EVM/pull/130",
+    "state": "closed",
+    "created_at": "2025-10-29T06:49:24Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/syb-jupyter-notebooks",
+    "number": 6,
+    "title": "Feat/user mode",
+    "url": "https://github.com/tokamak-network/syb-jupyter-notebooks/pull/6",
+    "state": "open",
+    "created_at": "2025-10-22T07:54:59Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance-mvp",
+    "number": 74,
+    "title": "Feat/circuit/add test",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance-mvp/pull/74",
+    "state": "open",
+    "created_at": "2025-10-14T08:26:52Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance",
+    "number": 79,
+    "title": "Feat/circuit/add test",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance/pull/79",
+    "state": "closed",
+    "created_at": "2025-10-14T08:12:19Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance-mvp",
+    "number": 73,
+    "title": "Feat/provescore",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance-mvp/pull/73",
+    "state": "merged",
+    "created_at": "2025-09-25T08:27:10Z",
+    "merged_at": "2025-09-29T06:09:40Z"
+  },
+  {
+    "repo": "tokamak-network/syb-jupyter-notebooks",
+    "number": 5,
+    "title": "feat: create network class and add dev mode",
+    "url": "https://github.com/tokamak-network/syb-jupyter-notebooks/pull/5",
+    "state": "closed",
+    "created_at": "2025-09-25T02:27:55Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance",
+    "number": 78,
+    "title": "Feat/prove score merkle proof in snark proof",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance/pull/78",
+    "state": "closed",
+    "created_at": "2025-09-23T10:06:17Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/Tokamak-zk-EVM",
+    "number": 122,
+    "title": "hot fix: remove json writing",
+    "url": "https://github.com/tokamak-network/Tokamak-zk-EVM/pull/122",
+    "state": "merged",
+    "created_at": "2025-09-10T10:28:37Z",
+    "merged_at": "2025-09-19T05:41:39Z"
+  },
+  {
+    "repo": "tokamak-network/syb-jupyter-notebooks",
+    "number": 4,
+    "title": "Feat/dev mode",
+    "url": "https://github.com/tokamak-network/syb-jupyter-notebooks/pull/4",
+    "state": "closed",
+    "created_at": "2025-09-10T03:05:00Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/Tokamak-zk-EVM",
+    "number": 118,
+    "title": "Feat/jeff opt vecops",
+    "url": "https://github.com/tokamak-network/Tokamak-zk-EVM/pull/118",
+    "state": "merged",
+    "created_at": "2025-09-05T05:12:28Z",
+    "merged_at": "2025-09-10T09:09:31Z"
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance-mvp",
+    "number": 72,
+    "title": "Feature/batch circuit",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance-mvp/pull/72",
+    "state": "closed",
+    "created_at": "2025-09-03T09:09:33Z",
+    "merged_at": null
+  },
+  {
+    "repo": "tokamak-network/tokamak-rollup-metadata-repository",
+    "number": 36,
+    "title": "[Rollup] sepolia 0xb1c9292d00aba877f6fcf2139249b71c60c6f54e - foodchain",
+    "url": "https://github.com/tokamak-network/tokamak-rollup-metadata-repository/pull/36",
+    "state": "merged",
+    "created_at": "2025-09-02T16:36:01Z",
+    "merged_at": "2025-09-03T06:54:13Z"
+  },
+  {
+    "repo": "tokamak-network/syb-jupyter-notebooks",
+    "number": 3,
+    "title": "Feat/improve building process",
+    "url": "https://github.com/tokamak-network/syb-jupyter-notebooks/pull/3",
+    "state": "merged",
+    "created_at": "2025-09-01T06:35:13Z",
+    "merged_at": "2025-09-01T06:38:25Z"
+  },
+  {
+    "repo": "tokamak-network/Tokamak-zk-EVM",
+    "number": 115,
+    "title": "Backend Optimizations",
+    "url": "https://github.com/tokamak-network/Tokamak-zk-EVM/pull/115",
+    "state": "merged",
+    "created_at": "2025-08-28T13:33:32Z",
+    "merged_at": "2025-08-29T07:13:40Z"
+  },
+  {
+    "repo": "tokamak-network/syb-jupyter-notebooks",
+    "number": 1,
+    "title": "Fix/issue solving",
+    "url": "https://github.com/tokamak-network/syb-jupyter-notebooks/pull/1",
+    "state": "merged",
+    "created_at": "2025-08-27T06:51:59Z",
+    "merged_at": "2025-08-27T06:58:57Z"
+  },
+  {
+    "repo": "zen-eth/lsquic",
+    "number": 3,
+    "title": "chore: add ci and fix some trivial problem",
+    "url": "https://github.com/zen-eth/lsquic/pull/3",
+    "state": "open",
+    "created_at": "2025-08-03T03:58:41Z",
+    "merged_at": null
+  },
+  {
+    "repo": "zen-eth/eth-p2p-z",
+    "number": 40,
+    "title": "fix: update libxev version",
+    "url": "https://github.com/zen-eth/eth-p2p-z/pull/40",
+    "state": "merged",
+    "created_at": "2025-07-24T07:09:06Z",
+    "merged_at": "2025-07-24T08:35:42Z"
+  },
+  {
+    "repo": "tokamak-network/tokamak-sybil-resistance-mvp",
+    "number": 71,
+    "title": "fix: update the script and the doc",
+    "url": "https://github.com/tokamak-network/tokamak-sybil-resistance-mvp/pull/71",
+    "state": "merged",
+    "created_at": "2025-07-18T01:49:51Z",
+    "merged_at": "2025-07-18T09:51:07Z"
+  },
+  {
+    "repo": "beBit-tech/pretest",
+    "number": 36,
+    "title": "鍾富全(Jeff) - 面試",
+    "url": "https://github.com/beBit-tech/pretest/pull/36",
+    "state": "closed",
+    "created_at": "2025-06-03T14:43:29Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/zukpassport-ticket-vault",
+    "number": 1,
+    "title": "Ticket contract",
+    "url": "https://github.com/jeffoodchain/zukpassport-ticket-vault/pull/1",
+    "state": "merged",
+    "created_at": "2025-04-12T09:43:41Z",
+    "merged_at": "2025-04-12T09:43:49Z"
+  },
+  {
+    "repo": "Splix-ethtaipei/Splix-indexer-api",
+    "number": 1,
+    "title": "Add relay transaction API for Circle attestations and cross-chain mes…",
+    "url": "https://github.com/Splix-ethtaipei/Splix-indexer-api/pull/1",
+    "state": "merged",
+    "created_at": "2025-04-05T18:16:54Z",
+    "merged_at": "2025-04-05T18:17:04Z"
+  },
+  {
+    "repo": "Splix-ethtaipei/splix-frontend",
+    "number": 6,
+    "title": "Pay cctp normal one",
+    "url": "https://github.com/Splix-ethtaipei/splix-frontend/pull/6",
+    "state": "merged",
+    "created_at": "2025-04-05T18:01:26Z",
+    "merged_at": "2025-04-05T18:01:31Z"
+  },
+  {
+    "repo": "yaroslavyaroslav/gpu-acceleration",
+    "number": 4,
+    "title": "feat: add horners method in cuzk tests",
+    "url": "https://github.com/yaroslavyaroslav/gpu-acceleration/pull/4",
+    "state": "closed",
+    "created_at": "2025-03-18T07:14:08Z",
+    "merged_at": null
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 63,
+    "title": "Refactor/move helper structures to utils",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/63",
+    "state": "merged",
+    "created_at": "2025-03-16T08:14:12Z",
+    "merged_at": "2025-03-16T11:17:47Z"
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 56,
+    "title": "feat: add big int as input for pbpr",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/56",
+    "state": "merged",
+    "created_at": "2025-03-12T06:15:48Z",
+    "merged_at": "2025-03-12T07:50:04Z"
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 52,
+    "title": "Feat/cuzk/new bucket point reduction",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/52",
+    "state": "merged",
+    "created_at": "2025-03-03T19:29:44Z",
+    "merged_at": "2025-03-05T08:24:11Z"
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 43,
+    "title": "Feat/cuzk/bucket point reduction",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/43",
+    "state": "closed",
+    "created_at": "2025-02-13T12:15:43Z",
+    "merged_at": null
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 38,
+    "title": "Feat/curve/jacobian scalar mul",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/38",
+    "state": "merged",
+    "created_at": "2025-01-17T02:19:57Z",
+    "merged_at": "2025-01-17T04:04:58Z"
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 35,
+    "title": "fix: add `#pragma once` as the header guard to prevent redefinition error",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/35",
+    "state": "merged",
+    "created_at": "2025-01-09T08:24:21Z",
+    "merged_at": "2025-01-09T10:14:43Z"
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 28,
+    "title": "Doc/add license",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/28",
+    "state": "merged",
+    "created_at": "2025-01-01T05:34:00Z",
+    "merged_at": "2025-01-02T02:08:38Z"
+  },
+  {
+    "repo": "jeffoodchain/sp1",
+    "number": 2,
+    "title": "Adding sqr to precompile",
+    "url": "https://github.com/jeffoodchain/sp1/pull/2",
+    "state": "open",
+    "created_at": "2024-12-03T02:44:58Z",
+    "merged_at": null
+  },
+  {
+    "repo": "jeffoodchain/sp1",
+    "number": 1,
+    "title": "Adding sqr to instruction",
+    "url": "https://github.com/jeffoodchain/sp1/pull/1",
+    "state": "open",
+    "created_at": "2024-12-03T02:42:58Z",
+    "merged_at": null
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 487,
+    "title": "fix: change reportId to public input",
+    "url": "https://github.com/social-tw/social-tw-website/pull/487",
+    "state": "merged",
+    "created_at": "2024-08-25T18:34:41Z",
+    "merged_at": "2024-08-28T08:40:49Z"
+  },
+  {
+    "repo": "uog-zkp-lab/zk-server",
+    "number": 2,
+    "title": "Implement server",
+    "url": "https://github.com/uog-zkp-lab/zk-server/pull/2",
+    "state": "merged",
+    "created_at": "2024-08-19T19:10:42Z",
+    "merged_at": "2024-08-19T19:12:19Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 464,
+    "title": "Fix/claim rep problem",
+    "url": "https://github.com/social-tw/social-tw-website/pull/464",
+    "state": "merged",
+    "created_at": "2024-08-06T16:51:52Z",
+    "merged_at": "2024-08-08T04:28:39Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 459,
+    "title": "Fix/change reporter claiming mechanism",
+    "url": "https://github.com/social-tw/social-tw-website/pull/459",
+    "state": "merged",
+    "created_at": "2024-07-29T21:33:41Z",
+    "merged_at": "2024-08-06T04:30:40Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 221,
+    "title": "Feat/integrate gpu acceleration",
+    "url": "https://github.com/zkmopro/mopro/pull/221",
+    "state": "closed",
+    "created_at": "2024-07-22T20:27:25Z",
+    "merged_at": null
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 438,
+    "title": "[Contract] Feat/contract claim neg rep",
+    "url": "https://github.com/social-tw/social-tw-website/pull/438",
+    "state": "merged",
+    "created_at": "2024-07-11T14:07:35Z",
+    "merged_at": "2024-07-12T09:14:00Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 430,
+    "title": "Chore/add data in circuit public signal",
+    "url": "https://github.com/social-tw/social-tw-website/pull/430",
+    "state": "merged",
+    "created_at": "2024-07-06T13:10:21Z",
+    "merged_at": "2024-07-06T13:24:04Z"
+  },
+  {
+    "repo": "zkmopro/gpu-acceleration",
+    "number": 4,
+    "title": "init: isolated all the msm out of mopro-core and make it a crate",
+    "url": "https://github.com/zkmopro/gpu-acceleration/pull/4",
+    "state": "merged",
+    "created_at": "2024-07-03T10:25:46Z",
+    "merged_at": "2024-07-04T13:36:21Z"
+  },
+  {
+    "repo": "uog-zkp-lab/zk-abe-backend",
+    "number": 1,
+    "title": "Experiment Policy and Merkle Root",
+    "url": "https://github.com/uog-zkp-lab/zk-abe-backend/pull/1",
+    "state": "merged",
+    "created_at": "2024-07-01T18:59:31Z",
+    "merged_at": "2024-07-04T12:12:16Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 420,
+    "title": "chore: Update variable name from `post_id` to `report_id` in `reportN…",
+    "url": "https://github.com/social-tw/social-tw-website/pull/420",
+    "state": "closed",
+    "created_at": "2024-06-28T09:55:07Z",
+    "merged_at": null
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 406,
+    "title": "[Report][Circuit][Contract] add verifier manager",
+    "url": "https://github.com/social-tw/social-tw-website/pull/406",
+    "state": "merged",
+    "created_at": "2024-06-23T23:15:25Z",
+    "merged_at": "2024-07-04T14:49:09Z"
+  },
+  {
+    "repo": "uog-zkp-lab/zk-abe-client",
+    "number": 1,
+    "title": "Feat/adding navigations",
+    "url": "https://github.com/uog-zkp-lab/zk-abe-client/pull/1",
+    "state": "merged",
+    "created_at": "2024-06-20T14:46:27Z",
+    "merged_at": "2024-06-20T18:02:25Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 401,
+    "title": "[Circuit][Report] Feat/report negative circuit",
+    "url": "https://github.com/social-tw/social-tw-website/pull/401",
+    "state": "merged",
+    "created_at": "2024-06-20T12:50:48Z",
+    "merged_at": "2024-06-24T12:49:05Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 396,
+    "title": "[Circuit][Report] Feat/report positive circuit",
+    "url": "https://github.com/social-tw/social-tw-website/pull/396",
+    "state": "merged",
+    "created_at": "2024-06-19T23:02:32Z",
+    "merged_at": "2024-06-23T16:05:20Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 156,
+    "title": "Integrate metal msm in ios",
+    "url": "https://github.com/zkmopro/mopro/pull/156",
+    "state": "closed",
+    "created_at": "2024-06-11T15:08:45Z",
+    "merged_at": null
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 150,
+    "title": "Feat/Msm with gpu (metal shader language) on laptop",
+    "url": "https://github.com/zkmopro/mopro/pull/150",
+    "state": "merged",
+    "created_at": "2024-06-02T23:21:27Z",
+    "merged_at": "2024-06-08T03:15:35Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 369,
+    "title": "[Contract][Relay] fix: Update IPFS content handling (from content to cid)",
+    "url": "https://github.com/social-tw/social-tw-website/pull/369",
+    "state": "merged",
+    "created_at": "2024-05-24T07:37:03Z",
+    "merged_at": "2024-06-06T23:35:36Z"
+  },
+  {
+    "repo": "g0v/nobody",
+    "number": 22,
+    "title": "Add member jeff",
+    "url": "https://github.com/g0v/nobody/pull/22",
+    "state": "closed",
+    "created_at": "2024-05-21T15:00:45Z",
+    "merged_at": null
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 359,
+    "title": "Fix/modify relay comment test",
+    "url": "https://github.com/social-tw/social-tw-website/pull/359",
+    "state": "merged",
+    "created_at": "2024-05-15T10:25:10Z",
+    "merged_at": "2024-05-19T07:50:09Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 137,
+    "title": "Integrating gpu exploration app",
+    "url": "https://github.com/zkmopro/mopro/pull/137",
+    "state": "merged",
+    "created_at": "2024-05-14T14:46:24Z",
+    "merged_at": "2024-05-19T01:24:23Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 341,
+    "title": "Doc/contract readme updating",
+    "url": "https://github.com/social-tw/social-tw-website/pull/341",
+    "state": "merged",
+    "created_at": "2024-05-09T19:56:44Z",
+    "merged_at": "2024-05-10T07:52:23Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 128,
+    "title": "feat(msm-gpu-exploration): integrate zprize msm",
+    "url": "https://github.com/zkmopro/mopro/pull/128",
+    "state": "merged",
+    "created_at": "2024-04-15T23:46:11Z",
+    "merged_at": "2024-04-19T10:08:36Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 71,
+    "title": "feat(ios): added basic UI in MSM Benchmark",
+    "url": "https://github.com/zkmopro/mopro/pull/71",
+    "state": "merged",
+    "created_at": "2024-02-13T21:48:31Z",
+    "merged_at": "2024-02-22T10:22:24Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 56,
+    "title": "feat(core,ffi): Add Swift tests for MSM benchmarking",
+    "url": "https://github.com/zkmopro/mopro/pull/56",
+    "state": "merged",
+    "created_at": "2024-01-23T09:53:50Z",
+    "merged_at": "2024-02-13T02:20:21Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 266,
+    "title": "[Fix] [Contracts] delete state tree root check",
+    "url": "https://github.com/social-tw/social-tw-website/pull/266",
+    "state": "merged",
+    "created_at": "2024-01-17T14:27:28Z",
+    "merged_at": "2024-01-18T02:45:19Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 264,
+    "title": "[Fix] [Contract] rewrite test descriptions",
+    "url": "https://github.com/social-tw/social-tw-website/pull/264",
+    "state": "merged",
+    "created_at": "2024-01-17T12:09:07Z",
+    "merged_at": "2024-01-19T14:19:40Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 250,
+    "title": "[Chore] [Relay] update .env.example for dev",
+    "url": "https://github.com/social-tw/social-tw-website/pull/250",
+    "state": "merged",
+    "created_at": "2024-01-14T12:39:12Z",
+    "merged_at": "2024-01-14T14:50:54Z"
+  },
+  {
+    "repo": "zkmopro/mopro",
+    "number": 53,
+    "title": "feat(benchmarks): msm-benchmarking tooling construction",
+    "url": "https://github.com/zkmopro/mopro/pull/53",
+    "state": "merged",
+    "created_at": "2024-01-12T13:07:55Z",
+    "merged_at": "2024-01-17T05:28:01Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 247,
+    "title": "[Fix] [Contract] convert post id in global",
+    "url": "https://github.com/social-tw/social-tw-website/pull/247",
+    "state": "merged",
+    "created_at": "2024-01-10T15:23:56Z",
+    "merged_at": "2024-01-14T14:30:59Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 241,
+    "title": "Fix/contract comment test/type error",
+    "url": "https://github.com/social-tw/social-tw-website/pull/241",
+    "state": "merged",
+    "created_at": "2024-01-10T09:01:50Z",
+    "merged_at": "2024-01-10T09:25:43Z"
+  },
+  {
+    "repo": "jeffoodchain/samekh-protocol",
+    "number": 3,
+    "title": "Subgraph",
+    "url": "https://github.com/jeffoodchain/samekh-protocol/pull/3",
+    "state": "merged",
+    "created_at": "2023-10-22T14:37:54Z",
+    "merged_at": "2023-10-22T14:40:05Z"
+  },
+  {
+    "repo": "jeffoodchain/samekh-protocol",
+    "number": 2,
+    "title": "Feat/integrate safe protocol",
+    "url": "https://github.com/jeffoodchain/samekh-protocol/pull/2",
+    "state": "merged",
+    "created_at": "2023-10-22T11:42:25Z",
+    "merged_at": "2023-10-22T11:42:56Z"
+  },
+  {
+    "repo": "jeffoodchain/samekh-protocol",
+    "number": 1,
+    "title": "build(circuit): genProof & verifyProof",
+    "url": "https://github.com/jeffoodchain/samekh-protocol/pull/1",
+    "state": "merged",
+    "created_at": "2023-10-19T00:34:34Z",
+    "merged_at": "2023-10-19T00:34:49Z"
+  },
+  {
+    "repo": "Unirep/Unirep",
+    "number": 562,
+    "title": "chore: Importing @types/snarkjs",
+    "url": "https://github.com/Unirep/Unirep/pull/562",
+    "state": "merged",
+    "created_at": "2023-10-16T21:58:52Z",
+    "merged_at": "2023-10-24T14:04:39Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 134,
+    "title": "[feature] [comment] [contract] comment feature in contract",
+    "url": "https://github.com/social-tw/social-tw-website/pull/134",
+    "state": "merged",
+    "created_at": "2023-10-05T14:23:17Z",
+    "merged_at": "2023-11-08T13:39:16Z"
+  },
+  {
+    "repo": "Unirep/Unirep",
+    "number": 551,
+    "title": "[WIP] importing `@types/snarkjs`",
+    "url": "https://github.com/Unirep/Unirep/pull/551",
+    "state": "closed",
+    "created_at": "2023-09-30T19:57:28Z",
+    "merged_at": null
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 117,
+    "title": "[Fix] epkhelper checking",
+    "url": "https://github.com/social-tw/social-tw-website/pull/117",
+    "state": "merged",
+    "created_at": "2023-09-27T22:58:12Z",
+    "merged_at": "2023-10-04T13:50:43Z"
+  },
+  {
+    "repo": "Unirep/Unirep",
+    "number": 543,
+    "title": "Update circuits to semaphore v4",
+    "url": "https://github.com/Unirep/Unirep/pull/543",
+    "state": "merged",
+    "created_at": "2023-09-16T13:35:27Z",
+    "merged_at": "2023-09-19T06:41:24Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 89,
+    "title": "Fix/contract test timeout error",
+    "url": "https://github.com/social-tw/social-tw-website/pull/89",
+    "state": "closed",
+    "created_at": "2023-09-12T20:27:12Z",
+    "merged_at": null
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 82,
+    "title": "Refactor update circuit version",
+    "url": "https://github.com/social-tw/social-tw-website/pull/82",
+    "state": "merged",
+    "created_at": "2023-09-09T08:21:53Z",
+    "merged_at": "2023-09-15T18:01:59Z"
+  },
+  {
+    "repo": "Unirep/Unirep",
+    "number": 539,
+    "title": "Fix/circuit error fixing",
+    "url": "https://github.com/Unirep/Unirep/pull/539",
+    "state": "closed",
+    "created_at": "2023-09-04T10:44:42Z",
+    "merged_at": null
+  },
+  {
+    "repo": "Unirep/Unirep",
+    "number": 537,
+    "title": "Update circuits version",
+    "url": "https://github.com/Unirep/Unirep/pull/537",
+    "state": "merged",
+    "created_at": "2023-08-31T09:41:43Z",
+    "merged_at": "2023-09-07T06:17:46Z"
+  },
+  {
+    "repo": "social-tw/social-tw-website",
+    "number": 39,
+    "title": "[Test] test: post smart contract",
+    "url": "https://github.com/social-tw/social-tw-website/pull/39",
+    "state": "merged",
+    "created_at": "2023-08-21T12:21:26Z",
+    "merged_at": "2023-08-31T13:37:57Z"
+  },
+  {
+    "repo": "jeffoodchain/SBT-based-zkVoting-System",
+    "number": 7,
+    "title": "Sbt page - mint function",
+    "url": "https://github.com/jeffoodchain/SBT-based-zkVoting-System/pull/7",
+    "state": "merged",
+    "created_at": "2023-05-23T17:36:49Z",
+    "merged_at": "2023-05-23T17:38:00Z"
+  },
+  {
+    "repo": "jeffoodchain/SBT-based-zkVoting-System",
+    "number": 5,
+    "title": "Gen proof test",
+    "url": "https://github.com/jeffoodchain/SBT-based-zkVoting-System/pull/5",
+    "state": "merged",
+    "created_at": "2023-05-23T13:07:11Z",
+    "merged_at": "2023-05-23T13:08:04Z"
+  },
+  {
+    "repo": "jeffoodchain/SBT-based-zkVoting-System",
+    "number": 3,
+    "title": "Circuit",
+    "url": "https://github.com/jeffoodchain/SBT-based-zkVoting-System/pull/3",
+    "state": "merged",
+    "created_at": "2023-05-21T17:13:10Z",
+    "merged_at": "2023-05-21T17:15:08Z"
+  },
+  {
+    "repo": "jeffoodchain/SBT-based-zkVoting-System",
+    "number": 2,
+    "title": "Sbt",
+    "url": "https://github.com/jeffoodchain/SBT-based-zkVoting-System/pull/2",
+    "state": "merged",
+    "created_at": "2023-05-21T17:10:02Z",
+    "merged_at": "2023-05-21T17:12:06Z"
+  },
+  {
+    "repo": "SWF-Lab/DappChef-ProblemsDB",
+    "number": 8,
+    "title": "Fc todo",
+    "url": "https://github.com/SWF-Lab/DappChef-ProblemsDB/pull/8",
+    "state": "closed",
+    "created_at": "2023-04-01T13:31:14Z",
+    "merged_at": null
+  },
+  {
+    "repo": "SWF-Lab/DappChef-ProblemsDB",
+    "number": 7,
+    "title": "Fc problems",
+    "url": "https://github.com/SWF-Lab/DappChef-ProblemsDB/pull/7",
+    "state": "merged",
+    "created_at": "2023-03-18T19:37:20Z",
+    "merged_at": "2023-03-19T05:05:27Z"
+  },
+  {
+    "repo": "SWF-Lab/DappChef-ProblemsDB",
+    "number": 3,
+    "title": "Fc problems",
+    "url": "https://github.com/SWF-Lab/DappChef-ProblemsDB/pull/3",
+    "state": "merged",
+    "created_at": "2023-03-02T08:53:42Z",
+    "merged_at": "2023-03-02T14:45:35Z"
+  },
+  {
+    "repo": "SWF-Lab/DappChef-Core-Contract",
+    "number": 5,
+    "title": "Fc-test",
+    "url": "https://github.com/SWF-Lab/DappChef-Core-Contract/pull/5",
+    "state": "merged",
+    "created_at": "2023-02-20T16:49:03Z",
+    "merged_at": "2023-02-21T01:35:26Z"
+  },
+  {
+    "repo": "SWF-Lab/DappChef-ProblemsDB",
+    "number": 1,
+    "title": "Fc-problems",
+    "url": "https://github.com/SWF-Lab/DappChef-ProblemsDB/pull/1",
+    "state": "merged",
+    "created_at": "2023-02-09T17:27:20Z",
+    "merged_at": "2023-02-09T17:41:49Z"
+  },
+  {
+    "repo": "SWF-Lab/DappChef-Core-Contract",
+    "number": 2,
+    "title": "deleted nonce and add solving status",
+    "url": "https://github.com/SWF-Lab/DappChef-Core-Contract/pull/2",
+    "state": "merged",
+    "created_at": "2023-02-07T06:12:22Z",
+    "merged_at": "2023-02-07T07:09:34Z"
+  },
+  {
+    "repo": "SWF-Lab/DappChef-Core-Contract",
+    "number": 1,
+    "title": "reward contract",
+    "url": "https://github.com/SWF-Lab/DappChef-Core-Contract/pull/1",
+    "state": "merged",
+    "created_at": "2023-02-01T17:19:35Z",
+    "merged_at": "2023-02-02T02:53:08Z"
+  },
+  {
+    "repo": "jeffoodchain/Solidibility",
+    "number": 11,
+    "title": "deploy",
+    "url": "https://github.com/jeffoodchain/Solidibility/pull/11",
+    "state": "merged",
+    "created_at": "2023-01-05T08:28:37Z",
+    "merged_at": "2023-01-05T08:28:45Z"
+  },
+  {
+    "repo": "jeffoodchain/Solidibility",
+    "number": 10,
+    "title": "deploy",
+    "url": "https://github.com/jeffoodchain/Solidibility/pull/10",
+    "state": "merged",
+    "created_at": "2023-01-05T08:18:36Z",
+    "merged_at": "2023-01-05T08:18:42Z"
+  },
+  {
+    "repo": "jeffoodchain/Solidibility",
+    "number": 8,
+    "title": "quiz answer completed",
+    "url": "https://github.com/jeffoodchain/Solidibility/pull/8",
+    "state": "merged",
+    "created_at": "2023-01-05T06:46:08Z",
+    "merged_at": "2023-01-05T06:46:14Z"
+  },
+  {
+    "repo": "jeffoodchain/Solidibility",
+    "number": 7,
+    "title": "Quiz query completed",
+    "url": "https://github.com/jeffoodchain/Solidibility/pull/7",
+    "state": "merged",
+    "created_at": "2023-01-05T05:26:44Z",
+    "merged_at": "2023-01-05T05:30:33Z"
+  },
+  {
+    "repo": "jeffoodchain/Solidibility",
+    "number": 3,
+    "title": "UI",
+    "url": "https://github.com/jeffoodchain/Solidibility/pull/3",
+    "state": "merged",
+    "created_at": "2023-01-04T22:20:31Z",
+    "merged_at": "2023-01-04T22:20:39Z"
+  },
+  {
+    "repo": "jeffoodchain/Solidibility",
+    "number": 1,
+    "title": "schema finished",
+    "url": "https://github.com/jeffoodchain/Solidibility/pull/1",
+    "state": "merged",
+    "created_at": "2023-01-03T10:12:07Z",
+    "merged_at": "2023-01-03T10:12:16Z"
+  },
+  {
+    "repo": "SWF-Lab/Github-Breakdown",
+    "number": 3,
+    "title": "first commit of foodchain",
+    "url": "https://github.com/SWF-Lab/Github-Breakdown/pull/3",
+    "state": "merged",
+    "created_at": "2023-01-01T18:32:26Z",
+    "merged_at": "2023-01-01T18:33:39Z"
+  },
+  {
+    "repo": "yuaanlin/nextjs.tw",
+    "number": 32,
+    "title": "updated `pages/learn/foundations/from-react-to-nextjs/next-steps.mdx`",
+    "url": "https://github.com/yuaanlin/nextjs.tw/pull/32",
+    "state": "merged",
+    "created_at": "2022-09-05T16:58:32Z",
+    "merged_at": "2022-09-06T02:20:46Z"
+  },
+  {
+    "repo": "jeffoodchain/Roadmap-to-DApp-dev",
+    "number": 1,
+    "title": "Create Day_5_FirstNFT.sol",
+    "url": "https://github.com/jeffoodchain/Roadmap-to-DApp-dev/pull/1",
+    "state": "merged",
+    "created_at": "2022-09-03T17:27:19Z",
+    "merged_at": "2022-09-03T17:28:25Z"
+  },
+  {
+    "repo": "jeffoodchain/110-1-PD-final-project",
+    "number": 1,
+    "title": "Create main.cpp",
+    "url": "https://github.com/jeffoodchain/110-1-PD-final-project/pull/1",
+    "state": "closed",
+    "created_at": "2021-12-23T06:47:27Z",
+    "merged_at": null
+  }
+]

@@ -19,6 +19,13 @@ const RECENT_ON_HOME = 5;
 const RELATED_COUNT = 3;
 const PAGE_SIZE = 20;
 
+// PR wall: public pull requests authored by this GitHub user.
+const GITHUB_USER = "jeffoodchain";
+const PR_SNAPSHOT = "prs.json"; // committed fallback, refreshed with `pnpm prs`
+const PR_CACHE = ".cache/prs.json"; // local cache so `pnpm dev` doesn't hit the API on every save
+const PR_CACHE_TTL_MS = 30 * 60 * 1000;
+const RECENT_PRS = 12;
+
 // ---------------------------------------------------------------------------
 // Markdown
 // ---------------------------------------------------------------------------
@@ -184,7 +191,7 @@ function renderPage({ title, description, content, base, ogType = "website", nav
     canonical: `${SITE_URL}/${path}`,
     year: String(new Date().getUTCFullYear()),
     navHome: nav === "home" ? "active" : "",
-    navProjects: nav === "projects" ? "active" : "",
+    navPrs: nav === "prs" ? "active" : "",
     navBlog: nav === "blog" ? "active" : "",
     navAbout: nav === "about" ? "active" : "",
   });
@@ -377,6 +384,160 @@ function projectRows(list) {
     .join("\n");
 }
 
+// ---------------------------------------------------------------------------
+// PR wall data
+// ---------------------------------------------------------------------------
+const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+// Keep only the fields the wall needs, and drop anything that doesn't look
+// like a real github.com pull request.
+function normalizePr(item) {
+  const repo = String(item.repository_url || item.repo || "").replace(/^https:\/\/api\.github\.com\/repos\//, "");
+  const url = String(item.html_url || item.url || "");
+  if (!REPO_RE.test(repo) || !url.startsWith(`https://github.com/${repo}/pull/`)) return null;
+  const mergedAt = (item.pull_request && item.pull_request.merged_at) || item.merged_at || null;
+  return {
+    repo,
+    number: Number(item.number),
+    title: String(item.title || ""),
+    url,
+    state: mergedAt ? "merged" : item.state === "open" ? "open" : "closed",
+    created_at: item.created_at,
+    merged_at: mergedAt,
+  };
+}
+
+async function fetchPrsFromGitHub() {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": `${SITE_NAME}-build`,
+  };
+  // A token raises the rate limit; public search also works without one.
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const q = encodeURIComponent(`author:${GITHUB_USER} type:pr is:public`);
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const url = `https://api.github.com/search/issues?q=${q}&sort=created&order=desc&per_page=100&page=${page}`;
+    let res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+    if (res.status === 401 && headers.Authorization) {
+      // Bad or expired token: retry anonymously instead of failing.
+      delete headers.Authorization;
+      res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+    }
+    if (!res.ok) throw new Error(`GitHub search returned HTTP ${res.status}`);
+    const data = await res.json();
+    all.push(...(data.items || []));
+    if (!data.items || data.items.length < 100 || all.length >= data.total_count) break;
+  }
+  return all.map(normalizePr).filter(Boolean);
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf-8"));
+  } catch {
+    return null;
+  }
+}
+
+// Live data when possible; otherwise a fresh local cache; otherwise the
+// committed snapshot. The build never fails because GitHub is unreachable.
+async function loadPullRequests() {
+  const cached = readJson(PR_CACHE);
+  if (cached && Date.now() - cached.fetchedAt < PR_CACHE_TTL_MS && !process.argv.includes("--save-prs")) {
+    return { prs: cached.prs, source: "cache" };
+  }
+  if (process.env.OFFLINE !== "1") {
+    try {
+      const prs = await fetchPrsFromGitHub();
+      fs.mkdirSync(path.dirname(PR_CACHE), { recursive: true });
+      fs.writeFileSync(PR_CACHE, JSON.stringify({ fetchedAt: Date.now(), prs }));
+      if (process.argv.includes("--save-prs")) {
+        fs.writeFileSync(PR_SNAPSHOT, JSON.stringify(prs, null, 2) + "\n");
+        console.log(`Saved ${prs.length} pull requests to ${PR_SNAPSHOT}`);
+      }
+      return { prs, source: "GitHub" };
+    } catch (err) {
+      console.warn(`Warning: could not fetch pull requests (${err.message}); using fallback data`);
+    }
+  }
+  if (cached) return { prs: cached.prs, source: "stale cache" };
+  const snapshot = readJson(PR_SNAPSHOT);
+  return { prs: (snapshot || []).map(normalizePr).filter(Boolean), source: PR_SNAPSHOT };
+}
+
+function groupByRepo(prs) {
+  const map = new Map();
+  for (const pr of prs) {
+    if (!map.has(pr.repo)) map.set(pr.repo, []);
+    map.get(pr.repo).push(pr);
+  }
+  return [...map.entries()]
+    .map(([repo, list]) => {
+      list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      const count = (s) => list.filter((p) => p.state === s).length;
+      return { repo, list, merged: count("merged"), open: count("open"), closed: count("closed") };
+    })
+    .sort(
+      (a, b) =>
+        b.merged - a.merged ||
+        b.list.length - a.list.length ||
+        new Date(b.list[0].created_at) - new Date(a.list[0].created_at)
+    );
+}
+
+function wallTiles(groups) {
+  return groups
+    .map((g) => {
+      const [owner, name] = g.repo.split("/");
+      const latest = g.list[0];
+      const counts = [
+        g.merged ? `<span class="merged">${g.merged} merged</span>` : "",
+        g.open ? `${g.open} open` : "",
+        g.closed ? `${g.closed} closed` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const href = `https://github.com/${g.repo}/pulls?q=${encodeURIComponent(`is:pr author:${GITHUB_USER}`)}`;
+      return `<a class="tile" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+        <span class="owner">${escapeHtml(owner)}</span>
+        <span class="name">${escapeHtml(name)}</span>
+        <span class="counts">${counts}</span>
+        <span class="latest">${escapeHtml(latest.title)}</span>
+        <time datetime="${isoDate(new Date(latest.created_at))}">${shortDate(new Date(latest.created_at))}</time>
+      </a>`;
+    })
+    .join("\n      ");
+}
+
+function prRows(prs) {
+  return prs
+    .map((pr) => {
+      const date = new Date(pr.created_at);
+      return `<article class="post-row pr-row">
+  <div class="grid">
+    <div class="col-2"><time datetime="${isoDate(date)}">${shortDate(date)}</time></div>
+    <div class="col-8">
+      <a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer"><h3>${escapeHtml(pr.title)}</h3></a>
+      <p class="repo">${escapeHtml(pr.repo)} #${pr.number}</p>
+    </div>
+    <div class="col-2 md-right"><span class="state state-${pr.state}">${pr.state}</span></div>
+  </div>
+</article>`;
+    })
+    .join("\n");
+}
+
+function wallSection(title, blurb, inner, extraClass = "") {
+  return `<section class="wall-section ${extraClass}">
+    <div class="grid section-head">
+      <div class="col-4"><h2>${title}</h2></div>
+      <div class="col-8 side"><p>${blurb}</p></div>
+    </div>
+    ${inner}
+  </section>`;
+}
+
 function sitemap(paths) {
   const urls = paths.map((p) => `  <url><loc>${SITE_URL}/${p}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
@@ -421,7 +582,7 @@ const indexTemplate = fs.readFileSync(`${TEMPLATE_DIR}/index.html`, "utf-8");
 const blogTemplate = fs.readFileSync(`${TEMPLATE_DIR}/blog.html`, "utf-8");
 const archiveTemplate = fs.readFileSync(`${TEMPLATE_DIR}/archive.html`, "utf-8");
 const categoryTemplate = fs.readFileSync(`${TEMPLATE_DIR}/category.html`, "utf-8");
-const projectsTemplate = fs.readFileSync(`${TEMPLATE_DIR}/projects.html`, "utf-8");
+const prWallTemplate = fs.readFileSync(`${TEMPLATE_DIR}/pr-wall.html`, "utf-8");
 const projects = fs.existsSync("projects.json") ? JSON.parse(fs.readFileSync("projects.json", "utf-8")) : [];
 const sitemapPaths = [];
 
@@ -565,15 +726,61 @@ writePage("archive.html", {
   nav: "blog",
 });
 
-// Projects
-sitemapPaths.push("projects.html");
-writePage("projects.html", {
-  title: `Projects | ${SITE_NAME}`,
-  description: "Work and side projects, past and present.",
-  content: fill(projectsTemplate, { projects: projectRows(projects), base: "." }),
-  base: ".",
-  nav: "projects",
-});
+// PR wall (projects + pull requests)
+{
+  const { prs, source } = await loadPullRequests();
+  console.log(`PR wall: ${prs.length} pull requests (${source})`);
+  prs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  const isOwn = (repo) => repo.split("/")[0].toLowerCase() === GITHUB_USER.toLowerCase();
+  const external = groupByRepo(prs.filter((p) => !isOwn(p.repo)));
+  const own = groupByRepo(prs.filter((p) => isOwn(p.repo)));
+  const count = (s) => prs.filter((p) => p.state === s).length;
+  const repoCount = external.length + own.length;
+  const prYears = prs.map((p) => new Date(p.created_at).getUTCFullYear()).filter(Number.isFinite);
+  const since = prYears.length ? Math.min(...prYears) : new Date().getUTCFullYear();
+
+  const sections = [
+    projects.length
+      ? wallSection("Projects", "Things I build and keep coming back to", projectRows(projects), "projects")
+      : "",
+    external.length
+      ? wallSection(
+          "Contributions",
+          `${external.reduce((n, g) => n + g.list.length, 0)} pull requests to ${external.length} open source repositories`,
+          `<div class="wall">\n      ${wallTiles(external)}\n    </div>`
+        )
+      : "",
+    own.length
+      ? wallSection(
+          "My repositories",
+          `${own.reduce((n, g) => n + g.list.length, 0)} pull requests to my own repositories and forks`,
+          `<div class="wall">\n      ${wallTiles(own)}\n    </div>`
+        )
+      : "",
+    prs.length ? wallSection("Recent", "The latest pull requests, newest first", prRows(prs.slice(0, RECENT_PRS)), "recent") : "",
+  ].join("\n\n  ");
+
+  sitemapPaths.push("pr-wall.html");
+  writePage("pr-wall.html", {
+    title: `PR Wall | ${SITE_NAME}`,
+    description: `${prs.length} public pull requests across ${repoCount} repositories, plus the projects I build.`,
+    content: fill(prWallTemplate, {
+      summary: prs.length
+        ? `${prs.length} pull requests to ${repoCount} repositories, ${since} - present`
+        : "Projects and pull requests",
+      merged: String(count("merged")),
+      open: String(count("open")),
+      closed: String(count("closed")),
+      repos: String(repoCount),
+      sections,
+      githubUser: GITHUB_USER,
+      base: ".",
+    }),
+    base: ".",
+    nav: "prs",
+  });
+}
 
 // Home
 sitemapPaths.unshift("");
