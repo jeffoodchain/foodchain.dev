@@ -3,12 +3,14 @@
   "type": "module",
   "scripts": {
     "build": "node build.js",
-    "dev": "node dev.js"
+    "dev": "node dev.js",
+    "prs": "node build.js --save-prs"
   },
   "dependencies": {
+    "@traptitech/markdown-it-katex": "^3.6.0",
     "front-matter": "^4.0.2",
     "highlight.js": "^11.10.0",
     "markdown-it": "^14.1.0",
-    "@traptitech/markdown-it-katex": "^3.6.0"
+    "markdown-it-mark": "^4.0.0"
   }
 }
