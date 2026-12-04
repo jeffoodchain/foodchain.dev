@@ -1,25 +1,11 @@
 <article class="wrap pr-wall">
   <header class="page-head">
-    <div class="grid">
-      <div class="col-8">
-        <h1>PR Wall</h1>
-        <div class="accent-bar" style="margin-bottom: 1.5rem"></div>
-        <p class="count">{{summary}}</p>
-      </div>
-      <div class="col-4 meta-col md-end">
-        <a class="label-link" href="https://github.com/{{githubUser}}" target="_blank" rel="noopener noreferrer">GitHub profile</a>
-      </div>
-    </div>
+    <h1>PR Wall</h1>
+    <p class="count">{{summary}}</p>
+    <p class="jump">
+        {{jump}}
+    </p>
   </header>
-
-  <section class="stats" aria-label="Pull request totals">
-    <div class="grid">
-      <div class="col-3 stat"><p class="muted-label">Merged</p><p class="num accent">{{merged}}</p></div>
-      <div class="col-3 stat"><p class="muted-label">Open</p><p class="num">{{open}}</p></div>
-      <div class="col-3 stat"><p class="muted-label">Closed</p><p class="num">{{closed}}</p></div>
-      <div class="col-3 stat"><p class="muted-label">Repositories</p><p class="num">{{repos}}</p></div>
-    </div>
-  </section>
 
   {{sections}}
 </article>

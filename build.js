@@ -25,7 +25,12 @@ const GITHUB_USER = "jeffoodchain";
 const PR_SNAPSHOT = "prs.json"; // committed fallback, refreshed with `pnpm prs`
 const PR_CACHE = ".cache/prs.json"; // local cache so `pnpm dev` doesn't hit the API on every save
 const PR_CACHE_TTL_MS = 30 * 60 * 1000;
-const RECENT_PRS = 12;
+// Only merged PRs to these organizations are shown, in this order.
+const PR_WALL_ORGS = [
+  { owner: "flyteorg", name: "Flyte" },
+  { owner: "ChainSafe", name: "ChainSafe" },
+  { owner: "apache", name: "Apache" },
+];
 
 // ---------------------------------------------------------------------------
 // Markdown
@@ -355,58 +360,6 @@ function archiveYears(all, base) {
   return html;
 }
 
-function projectRows(list) {
-  return list
-    .map((pr) => {
-      const started = new Date(pr.started);
-      const updates = (pr.updates || [])
-        .slice()
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
-      const lastTouched = updates[0] ? new Date(updates[0].date) : null;
-      const links = [
-        pr.code ? `<a href="${escapeHtml(pr.code)}" target="_blank" rel="noopener noreferrer">Code</a>` : "",
-        pr.url ? `<a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer">Visit</a>` : "",
-      ]
-        .filter(Boolean)
-        .join("\n        ");
-      const updateList = updates.length
-        ? `<ul class="updates">
-        ${updates
-          .slice(0, 3)
-          .map(
-            (u) => `<li>
-          <time datetime="${isoDate(new Date(u.date))}">${longDate(new Date(u.date))}</time>
-          <span class="arrow" aria-hidden="true">&rarr;</span>
-          <span class="note">${escapeHtml(u.note)}</span>
-        </li>`
-          )
-          .join("\n        ")}
-      </ul>`
-        : "";
-      const tags = (pr.tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("\n        ");
-      return `<article class="project-row">
-  <div class="grid">
-    <div class="col-4">
-      <h3>${escapeHtml(pr.name)}</h3>
-      <p class="meta"><span class="k">Started</span> <time datetime="${isoDate(started)}">${longDate(started)}</time></p>
-      ${lastTouched ? `<p class="meta"><span class="k">Last touched</span> <time class="now" datetime="${isoDate(lastTouched)}">${longDate(lastTouched)}</time></p>` : ""}
-      ${links ? `<div class="project-links">\n        ${links}\n      </div>` : ""}
-    </div>
-    <div class="col-5">
-      <p class="desc">${escapeHtml(pr.description)}</p>
-      ${updateList}
-    </div>
-    <div class="col-3">
-      <div class="tags">
-        ${tags}
-      </div>
-    </div>
-  </div>
-</article>`;
-    })
-    .join("\n");
-}
-
 // ---------------------------------------------------------------------------
 // PR wall data
 // ---------------------------------------------------------------------------
@@ -489,75 +442,29 @@ async function loadPullRequests() {
   return { prs: (snapshot || []).map(normalizePr).filter(Boolean), source: PR_SNAPSHOT };
 }
 
-function groupByRepo(prs) {
-  const map = new Map();
-  for (const pr of prs) {
-    if (!map.has(pr.repo)) map.set(pr.repo, []);
-    map.get(pr.repo).push(pr);
-  }
-  return [...map.entries()]
-    .map(([repo, list]) => {
-      list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      const count = (s) => list.filter((p) => p.state === s).length;
-      return { repo, list, merged: count("merged"), open: count("open"), closed: count("closed") };
-    })
-    .sort(
-      (a, b) =>
-        b.merged - a.merged ||
-        b.list.length - a.list.length ||
-        new Date(b.list[0].created_at) - new Date(a.list[0].created_at)
-    );
-}
-
-function wallTiles(groups) {
-  return groups
-    .map((g) => {
-      const [owner, name] = g.repo.split("/");
-      const latest = g.list[0];
-      const counts = [
-        g.merged ? `<span class="merged">${g.merged} merged</span>` : "",
-        g.open ? `${g.open} open` : "",
-        g.closed ? `${g.closed} closed` : "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const href = `https://github.com/${g.repo}/pulls?q=${encodeURIComponent(`is:pr author:${GITHUB_USER}`)}`;
-      return `<a class="tile" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
-        <span class="owner">${escapeHtml(owner)}</span>
-        <span class="name">${escapeHtml(name)}</span>
-        <span class="counts">${counts}</span>
-        <span class="latest">${escapeHtml(latest.title)}</span>
-        <time datetime="${isoDate(new Date(latest.created_at))}">${shortDate(new Date(latest.created_at))}</time>
+function prCard(pr) {
+  const merged = new Date(pr.merged_at);
+  const name = pr.repo.split("/")[1];
+  return `<a class="pr-card" href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="pr-repo">${escapeHtml(name)} <span class="pr-num">#${pr.number}</span></span>
+        <span class="pr-title">${escapeHtml(pr.title).replace(/`([^`]+)`/g, "<code>$1</code>")}</span>
+        <time class="pr-merged" datetime="${isoDate(merged)}">Merged ${formatLong(merged)}</time>
       </a>`;
-    })
-    .join("\n      ");
 }
 
-function prRows(prs) {
-  return prs
-    .map((pr) => {
-      const date = new Date(pr.created_at);
-      return `<article class="post-row pr-row">
-  <div class="grid">
-    <div class="col-2"><time datetime="${isoDate(date)}">${shortDate(date)}</time></div>
-    <div class="col-8">
-      <a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer"><h3>${escapeHtml(pr.title)}</h3></a>
-      <p class="repo">${escapeHtml(pr.repo)} #${pr.number}</p>
+function orgSection(org, prs) {
+  const repos = [...new Set(prs.map((p) => p.repo))];
+  const repoLinks = repos
+    .map((r) => `<a class="text-link" href="https://github.com/${escapeHtml(r)}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${GITHUB_USER}`)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.split("/")[1])}</a>`)
+    .join(", ");
+  return `<section class="org" id="${escapeHtml(org.owner.toLowerCase())}">
+    <div class="org-head">
+      <h2>${escapeHtml(org.name)}</h2>
+      <p>${prs.length} merged pull ${prs.length === 1 ? "request" : "requests"} to ${repoLinks}</p>
     </div>
-    <div class="col-2 md-right"><span class="state state-${pr.state}">${pr.state}</span></div>
-  </div>
-</article>`;
-    })
-    .join("\n");
-}
-
-function wallSection(title, blurb, inner, extraClass = "") {
-  return `<section class="wall-section ${extraClass}">
-    <div class="grid section-head">
-      <div class="col-4"><h2>${title}</h2></div>
-      <div class="col-8 side"><p>${blurb}</p></div>
+    <div class="wall">
+      ${prs.map(prCard).join("\n      ")}
     </div>
-    ${inner}
   </section>`;
 }
 
@@ -606,7 +513,6 @@ const blogTemplate = fs.readFileSync(`${TEMPLATE_DIR}/blog.html`, "utf-8");
 const archiveTemplate = fs.readFileSync(`${TEMPLATE_DIR}/archive.html`, "utf-8");
 const categoryTemplate = fs.readFileSync(`${TEMPLATE_DIR}/category.html`, "utf-8");
 const prWallTemplate = fs.readFileSync(`${TEMPLATE_DIR}/pr-wall.html`, "utf-8");
-const projects = fs.existsSync("projects.json") ? JSON.parse(fs.readFileSync("projects.json", "utf-8")) : [];
 const sitemapPaths = [];
 
 // Collect posts
@@ -751,56 +657,34 @@ writePage("archive.html", {
   nav: "blog",
 });
 
-// PR wall (projects + pull requests)
+// PR wall: merged PRs to the organizations in PR_WALL_ORGS
 let prSummary = null;
 {
   const loaded = await loadPullRequests();
-  // Only open source work: PRs to repositories owned by someone else.
-  const isOwn = (repo) => repo.split("/")[0].toLowerCase() === GITHUB_USER.toLowerCase();
-  const prs = loaded.prs.filter((p) => !isOwn(p.repo));
-  console.log(`PR wall: ${prs.length} open source pull requests (${loaded.source}, ${loaded.prs.length - prs.length} to own repos skipped)`);
-  prs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const orgOf = (repo) => repo.split("/")[0].toLowerCase();
+  const groups = PR_WALL_ORGS.map((org) => ({
+    org,
+    prs: loaded.prs
+      .filter((p) => p.state === "merged" && p.merged_at && orgOf(p.repo) === org.owner.toLowerCase())
+      .sort((a, b) => new Date(b.merged_at) - new Date(a.merged_at)),
+  })).filter((g) => g.prs.length);
+  const total = groups.reduce((n, g) => n + g.prs.length, 0);
+  console.log(`PR wall: ${total} merged pull requests to ${groups.map((g) => g.org.name).join(", ")} (${loaded.source})`);
 
-  const external = groupByRepo(prs);
-  const count = (s) => prs.filter((p) => p.state === s).length;
-  const repoCount = external.length;
-  const prYears = prs.map((p) => new Date(p.created_at).getUTCFullYear()).filter(Number.isFinite);
-  const since = prYears.length ? Math.min(...prYears) : new Date().getUTCFullYear();
-
-  const sections = [
-    projects.length
-      ? wallSection("Projects", "Things I build and keep coming back to", projectRows(projects), "projects")
-      : "",
-    external.length
-      ? wallSection(
-          "Contributions",
-          `Open source repositories I've sent pull requests to`,
-          `<div class="wall">\n      ${wallTiles(external)}\n    </div>`
-        )
-      : "",
-    prs.length ? wallSection("Recent", "The latest open source pull requests, newest first", prRows(prs.slice(0, RECENT_PRS)), "recent") : "",
-  ].join("\n\n  ");
-
-  prSummary = {
-    total: prs.length,
-    merged: count("merged"),
-    repos: repoCount,
-    top: external.slice(0, 3).map((g) => g.repo),
-  };
+  const names = groups.map((g) => g.org.name);
+  const nameList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+  prSummary = { total, nameList, groups: groups.map((g) => ({ owner: g.org.owner, name: g.org.name, count: g.prs.length })) };
 
   sitemapPaths.push("pr-wall.html");
   writePage("pr-wall.html", {
     title: `PR Wall | ${SITE_NAME}`,
-    description: `${prs.length} open source pull requests across ${repoCount} repositories, plus the projects I build.`,
+    description: `${total} merged pull requests to ${nameList}.`,
     content: fill(prWallTemplate, {
-      summary: prs.length
-        ? `${prs.length} open source pull requests to ${repoCount} repositories, ${since} - present`
-        : "Projects and pull requests",
-      merged: String(count("merged")),
-      open: String(count("open")),
-      closed: String(count("closed")),
-      repos: String(repoCount),
-      sections,
+      summary: total ? `${total} merged pull requests to ${escapeHtml(nameList)}.` : "No merged pull requests to show yet.",
+      jump: groups
+        .map((g) => `<a class="text-link" href="#${escapeHtml(g.org.owner.toLowerCase())}">${escapeHtml(g.org.name)}</a> <span class="n">${g.prs.length}</span>`)
+        .join("\n        "),
+      sections: groups.map((g) => orgSection(g.org, g.prs)).join("\n\n  "),
       githubUser: GITHUB_USER,
       base: ".",
     }),
@@ -832,7 +716,10 @@ sitemapPaths.unshift("");
   const openSource = prSummary && prSummary.total
     ? `<section>
     <h2 class="label-serif">Open source</h2>
-    <p class="excerpt" style="margin:0">${prSummary.merged} merged pull requests to ${prSummary.repos} repositories, including ${prSummary.top.map((r) => `<a class="text-link" href="https://github.com/${escapeHtml(r)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.split("/")[1])}</a>`).join(", ")}.</p>
+    <p class="excerpt" style="margin:0">${prSummary.total} merged pull requests to ${prSummary.groups
+      .map((g) => `<a class="text-link" href="pr-wall.html#${escapeHtml(g.owner.toLowerCase())}">${escapeHtml(g.name)}</a>`)
+      .join(", ")
+      .replace(/, ([^,]*)$/, " and $1")}.</p>
     <a class="label-serif more" href="pr-wall.html">PR Wall &rarr;</a>
   </section>`
     : "";
