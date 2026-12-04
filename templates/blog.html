@@ -1,18 +1,13 @@
-<section class="page-head">
-  <div class="wrap">
-    <div class="grid">
-      <div class="col-4">
-        <h1>Blog</h1>
-      </div>
-      <div class="col-8 meta-col">
-        <p class="count">{{postCount}} posts, {{firstYear}} - present</p>
-      </div>
-    </div>
-  </div>
-</section>
+<div class="wrap">
+  <section class="page-head">
+    <h1>Writing</h1>
+    <p class="count">{{postCount}} posts, {{firstYear}} - present</p>
+  </section>
 
-<section class="list">
-  <div class="wrap">
-    {{posts}}
-  </div>
-</section>
+  <section class="list">
+    <ul class="ym-list">
+      {{posts}}
+    </ul>
+    {{pagination}}
+  </section>
+</div>

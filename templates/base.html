@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{title}}</title>
     <meta name="description" content="{{description}}" />
-    <meta name="theme-color" content="#c62828" />
+    <meta name="theme-color" content="#fffcf0" />
     <link rel="canonical" href="{{canonical}}" />
     <link rel="icon" type="image/svg+xml" href="{{base}}/favicon.svg" />
     <meta property="og:type" content="{{ogType}}" />
@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
     />
     <link rel="stylesheet" href="{{base}}/styles.css" />
     <link
@@ -30,22 +30,11 @@
   </head>
   <body>
     <header class="site-header">
-      <nav class="nav wrap" aria-label="Main" id="nav">
-        <div class="row">
-          <ul class="desktop">
-            <li><a href="{{base}}/" class="{{navHome}}">Home</a></li>
-            <li><a href="{{base}}/pr-wall.html" class="{{navPrs}}">PR Wall</a></li>
-            <li><a href="{{base}}/blog.html" class="{{navBlog}}">Blog</a></li>
-            <li><a href="{{base}}/about.html" class="{{navAbout}}">About</a></li>
-          </ul>
-          <button id="menu-toggle" type="button" class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
-        <ul class="mobile-menu" id="mobile-menu">
-          <li><a href="{{base}}/" class="{{navHome}}">Home</a></li>
+      <nav class="nav wrap" aria-label="Main">
+        <a class="brand" href="{{base}}/">Jeff Chung</a>
+        <ul>
+          <li><a href="{{base}}/blog.html" class="{{navBlog}}">Writing</a></li>
           <li><a href="{{base}}/pr-wall.html" class="{{navPrs}}">PR Wall</a></li>
-          <li><a href="{{base}}/blog.html" class="{{navBlog}}">Blog</a></li>
           <li><a href="{{base}}/about.html" class="{{navAbout}}">About</a></li>
         </ul>
       </nav>
@@ -57,35 +46,16 @@
 
     <footer class="site-footer">
       <div class="wrap">
-        <div class="grid">
-          <div class="col-6">
-            <p class="mark">jc</p>
-            <p class="year">{{year}}</p>
-          </div>
-          <div class="col-6">
-            <div class="links">
-              <a href="{{base}}/archive.html">Archive</a>
-              <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a>
-              <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
-              <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
-              <a href="{{base}}/feed.xml">RSS</a>
-            </div>
-          </div>
+        <p><span class="mark">foodchain</span><span class="year">{{year}}</span></p>
+        <div class="links">
+          <a href="{{base}}/archive.html">Archive</a>
+          <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
+          <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
+          <a href="{{base}}/feed.xml">RSS</a>
         </div>
       </div>
     </footer>
-
-    <script>
-      (function () {
-        var nav = document.getElementById("nav");
-        var btn = document.getElementById("menu-toggle");
-        if (!nav || !btn) return;
-        btn.addEventListener("click", function () {
-          var open = nav.classList.toggle("open");
-          btn.setAttribute("aria-expanded", String(open));
-        });
-      })();
-    </script>
     <script type="module">
       if (document.querySelector("pre.mermaid")) {
         const { default: mermaid } = await import(

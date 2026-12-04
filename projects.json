@@ -11,6 +11,10 @@
     ],
     "updates": [
       {
+        "date": "2026-12-04",
+        "note": "Warm paper theme, serif italic highlights, pull quotes and margin notes."
+      },
+      {
         "date": "2026-12-01",
         "note": "Folded the projects page into a PR wall built from live GitHub data."
       },

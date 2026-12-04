@@ -4,6 +4,7 @@ import fm from "front-matter";
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import katex from "@traptitech/markdown-it-katex";
+import mark from "markdown-it-mark";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -15,7 +16,7 @@ const SITE_NAME = "foodchain";
 const SITE_URL = "https://foodchain.dev";
 const SITE_DESCRIPTION =
   "Jeff Chung's personal blog: notes about tech, thoughts about life, and what I love.";
-const RECENT_ON_HOME = 5;
+const RECENT_ON_HOME = 8;
 const RELATED_COUNT = 3;
 const PAGE_SIZE = 20;
 
@@ -29,7 +30,7 @@ const RECENT_PRS = 12;
 // ---------------------------------------------------------------------------
 // Markdown
 // ---------------------------------------------------------------------------
-const md = new MarkdownIt({ html: true, linkify: true }).use(katex);
+const md = new MarkdownIt({ html: true, linkify: true }).use(katex).use(mark);
 const { escapeHtml } = md.utils;
 
 function slugifyHeading(text) {
@@ -128,7 +129,33 @@ function renderMarkdown(body) {
   let html = md.render(body, {});
   // A figure inside a paragraph is invalid HTML; lift it out.
   html = html.replace(/<p>\s*(<figure[\s\S]*?<\/figure>)\s*<\/p>/g, "$1");
+
+  // Margin notes:  > [!note] text   (or [!comment]) right after a paragraph.
+  // The paragraph and its note are wrapped so the note can sit beside the
+  // paragraph on wide screens and below it on narrow ones.
+  html = html.replace(
+    /<blockquote>\s*<p>\[!(?:note|comment)\]\s*([\s\S]*?)<\/blockquote>/gi,
+    (_, inner) => `<aside class="margin-note"><p>${inner.trim()}</aside>`
+  );
+  html = html.replace(/(<p>(?:(?!<p>)[\s\S])*?<\/p>)\s*(<aside class="margin-note">[\s\S]*?<\/aside>)/g, '<div class="noted">$1\n$2</div>');
+
+  // Quote attribution: the quote's last line starts with "--" or "—",
+  // either as its own paragraph or as the last line of the last one.
+  html = html.replace(/<blockquote>\n?([\s\S]*?)<\/blockquote>/g, (whole, inner) => {
+    let m = inner.match(/^([\s\S]*)<p>\s*(?:--|—|―)\s*([\s\S]*?)<\/p>\s*$/);
+    if (m && m[1].trim()) return `<blockquote>\n${m[1].trim()}\n<footer>${m[2].trim()}</footer>\n</blockquote>`;
+    m = inner.match(/^([\s\S]*)\n\s*(?:--|—|―)\s*([^\n]*?)<\/p>\s*$/);
+    if (m) return `<blockquote>\n${m[1]}</p>\n<footer>${m[2].trim()}</footer>\n</blockquote>`;
+    return whole;
+  });
   return html;
+}
+
+function readingMinutes(html) {
+  const text = html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ");
+  const words = (text.match(/[A-Za-z0-9\u00C0-\u024F']+/g) || []).length;
+  const cjk = (text.match(/[\u3400-\u9FFF]/g) || []).length;
+  return Math.max(1, Math.round(words / 230 + cjk / 500));
 }
 
 // ---------------------------------------------------------------------------
@@ -146,6 +173,12 @@ function pad(n) {
 function shortDate(date) {
   if (!isValidDate(date)) return "";
   return `${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}.${String(date.getUTCFullYear()).slice(-2)}`;
+}
+
+// "April 16, 2026" (home)
+function formatLong(date) {
+  if (!isValidDate(date)) return "Undated";
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
 // 09.06.2026 (post header)
@@ -169,6 +202,7 @@ function excerpt(html, max = 160) {
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z#0-9]+;/gi, " ")
     .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
   if (text.length <= max) return text;
   return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
@@ -219,26 +253,15 @@ function postHref(post, base) {
   return `${base}/posts/${post.category}/${post.slug}.html`;
 }
 
-// One row in a post list. `withCategory` adds the right-hand category column
-// (blog page); without it the title spans the remaining width (home page).
-function postRow(post, base, withCategory) {
-  const title = escapeHtml(post.title);
-  const date = `<time datetime="${isoDate(post.date)}">${shortDate(post.date) || "undated"}</time>`;
-  if (withCategory) {
-    return `<article class="post-row">
-  <div class="grid">
-    <div class="col-2">${date}</div>
-    <div class="col-8"><a href="${postHref(post, base)}"><h2>${title}</h2></a></div>
-    <div class="col-2 md-right"><span class="cat">${escapeHtml(post.category)}</span></div>
-  </div>
-</article>`;
-  }
-  return `<article class="post-row">
-  <div class="grid">
-    <div class="col-2">${date}</div>
-    <div class="col-10"><a href="${postHref(post, base)}"><h3>${title}</h3></a></div>
-  </div>
-</article>`;
+// "2026 · 04", the date style of the writing list
+function ymDate(date) {
+  if (!isValidDate(date)) return "undated";
+  return `${date.getUTCFullYear()} · ${pad(date.getUTCMonth() + 1)}`;
+}
+
+// One line in the writing list: "2026 · 04   Title   category"
+function writingRow(post, base, withCategory = true) {
+  return `<li><time class="ym" datetime="${isoDate(post.date)}">${ymDate(post.date)}</time><a href="${postHref(post, base)}">${escapeHtml(post.title)}</a>${withCategory ? `<span class="cat">${escapeHtml(post.category)}</span>` : "<span></span>"}</li>`;
 }
 
 function relatedBlock(post, all, base) {
@@ -255,7 +278,7 @@ function relatedBlock(post, all, base) {
     )
     .join("\n      ");
   return `<nav class="related" aria-label="Related posts">
-    <p class="muted-label">Related Posts</p>
+    <p class="label-serif">More writing</p>
     <div class="items">
       ${items}
     </div>
@@ -611,6 +634,7 @@ for (const category of categoryDirs) {
       category,
       html,
       description: attributes.description || excerpt(html),
+      minutes: readingMinutes(html),
     });
   }
 }
@@ -630,7 +654,7 @@ for (const post of posts) {
 
   const postHtml = fill(postTemplate, {
     title: escapeHtml(post.title),
-    date: longDate(post.date) || "undated",
+    date: `${formatLong(post.date)} · ${post.minutes} min read`,
     isoDate: isoDate(post.date),
     category: escapeHtml(post.category),
     content: post.html,
@@ -661,10 +685,11 @@ for (let n = 1; n <= pageCount; n++) {
   const rel = n === 1 ? "blog.html" : `blog/${n}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
-    title: n === 1 ? `Blog | ${SITE_NAME}` : `Blog, page ${n} | ${SITE_NAME}`,
+    title: n === 1 ? `Writing | ${SITE_NAME}` : `Writing, page ${n} | ${SITE_NAME}`,
     description: "Notes about tech, thoughts about life, and things I am still figuring out.",
     content: fill(blogTemplate, {
-      posts: slice.map((p) => postRow(p, base, true)).join("\n") + "\n" + pagination(n, pageCount, base),
+      posts: slice.map((p) => writingRow(p, base)).join("\n    "),
+      pagination: pagination(n, pageCount, base),
       postCount: String(posts.length),
       firstYear: String(firstYear),
       base,
@@ -727,6 +752,7 @@ writePage("archive.html", {
 });
 
 // PR wall (projects + pull requests)
+let prSummary = null;
 {
   const loaded = await loadPullRequests();
   // Only open source work: PRs to repositories owned by someone else.
@@ -755,6 +781,13 @@ writePage("archive.html", {
     prs.length ? wallSection("Recent", "The latest open source pull requests, newest first", prRows(prs.slice(0, RECENT_PRS)), "recent") : "",
   ].join("\n\n  ");
 
+  prSummary = {
+    total: prs.length,
+    merged: count("merged"),
+    repos: repoCount,
+    top: external.slice(0, 3).map((g) => g.repo),
+  };
+
   sitemapPaths.push("pr-wall.html");
   writePage("pr-wall.html", {
     title: `PR Wall | ${SITE_NAME}`,
@@ -778,19 +811,49 @@ writePage("archive.html", {
 
 // Home
 sitemapPaths.unshift("");
-writePage("index.html", {
-  title: `${SITE_NAME} | Jeff Chung`,
-  description: SITE_DESCRIPTION,
-  content: fill(indexTemplate, {
-    recentPosts: posts
-      .slice(0, RECENT_ON_HOME)
-      .map((p) => postRow(p, ".", false))
-      .join("\n"),
+{
+  const latest = posts[0];
+  const latestHtml = latest
+    ? `<section class="latest">
+    <h2 class="label-serif">Latest</h2>
+    <a class="title" href="${postHref(latest, ".")}">${escapeHtml(latest.title)}</a>
+    <p class="meta">${formatLong(latest.date)} · ${latest.minutes} min read · ${escapeHtml(latest.category)}</p>
+    <p class="excerpt">${escapeHtml(latest.description)}</p>
+    <a class="label-serif" href="${postHref(latest, ".")}">Keep reading &rarr;</a>
+  </section>`
+    : "";
+  const topics = [...new Set(posts.map((p) => p.category))]
+    .sort()
+    .map((c) => {
+      const n = posts.filter((p) => p.category === c).length;
+      return `<a class="text-link" href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a> <span class="ym">${n}</span>`;
+    })
+    .join("\n      ");
+  const openSource = prSummary && prSummary.total
+    ? `<section>
+    <h2 class="label-serif">Open source</h2>
+    <p class="excerpt" style="margin:0">${prSummary.merged} merged pull requests to ${prSummary.repos} repositories, including ${prSummary.top.map((r) => `<a class="text-link" href="https://github.com/${escapeHtml(r)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.split("/")[1])}</a>`).join(", ")}.</p>
+    <a class="label-serif more" href="pr-wall.html">PR Wall &rarr;</a>
+  </section>`
+    : "";
+
+  writePage("index.html", {
+    title: `${SITE_NAME} | Jeff Chung`,
+    description: SITE_DESCRIPTION,
+    content: fill(indexTemplate, {
+      latest: latestHtml,
+      recentPosts: posts
+        .slice(latest ? 1 : 0, RECENT_ON_HOME + 1)
+        .map((p) => writingRow(p, "."))
+        .join("\n      "),
+      topics,
+      openSource,
+      base: ".",
+    }),
     base: ".",
-  }),
-  base: ".",
-  nav: "home",
-});
+    nav: "home",
+  });
+}
 
 // Static pages
 for (const page of ["about", "favourites"]) {
@@ -804,6 +867,23 @@ for (const page of ["about", "favourites"]) {
     content: fill(fs.readFileSync(file, "utf-8"), { base: "." }),
     base: ".",
     nav: page,
+  });
+}
+
+// Writing guide (not linked from the nav, not in the sitemap)
+if (fs.existsSync("docs/writing-guide.md")) {
+  const { attributes, body } = fm(fs.readFileSync("docs/writing-guide.md", "utf-8"));
+  writePage("guide.html", {
+    title: `${attributes.title || "Writing guide"} | ${SITE_NAME}`,
+    description: "Formatting examples for foodchain posts.",
+    content: `<article class="wrap">
+  <header class="page-head post-head">
+    <a class="label-serif back" href="./blog.html">&#8598; Writing</a>
+    <h1>${escapeHtml(attributes.title || "Writing guide")}</h1>
+  </header>
+  <div class="post-body grid"><div class="col-8"><div class="prose">${renderMarkdown(body)}</div></div></div>
+</article>`,
+    base: ".",
   });
 }
 

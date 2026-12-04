@@ -1,50 +1,32 @@
-<section class="hero">
-  <div class="wrap">
-    <div class="grid">
-      <div class="col-7">
-        <h1>Jeff<br />Chung</h1>
-        <div class="accent-bar"></div>
-        <p class="role">Writing at foodchain.dev</p>
-        <p class="lede">
-          Welcome to foodchain.dev. This is my personal blog where I write something
-          about tech, my life, and what I love.
-        </p>
-      </div>
-      <div class="col-5 info-col">
-        <div class="info">
-          <p class="muted-label">Writing about</p>
-          <p class="value">Tech, life, and what I love</p>
-        </div>
-        <div class="info">
-          <p class="muted-label">Connect</p>
-          <div class="links">
-            <a href="https://github.com/jeffoodchain" class="label-link" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="https://x.com/jeffoodchain" class="label-link" target="_blank" rel="noopener noreferrer">X</a>
-            <a href="https://t.me/jeffoodchain" class="label-link" target="_blank" rel="noopener noreferrer">Telegram</a>
-          </div>
-        </div>
-        <div class="info">
-          <p class="muted-label">Email</p>
-          <a href="mailto:cfc.dev009@gmail.com" class="value plain">cfc.dev009@gmail.com</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+<div class="wrap home">
+  <section class="hello">
+    <h1>Jeff Chung</h1>
+    <p>
+      Welcome to foodchain.dev. This is my personal blog where I write something about
+      tech, my life, and <em>what I love</em>.
+    </p>
+    <p class="links">
+      <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
+      <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a href="mailto:cfc.dev009@gmail.com">cfc.dev009@gmail.com</a>
+    </p>
+  </section>
 
-<section class="section">
-  <div class="wrap">
-    <div class="grid section-head">
-      <div class="col-4">
-        <h2>Writing</h2>
-      </div>
-      <div class="col-8 side">
-        <p>Notes on tech and thoughts on life</p>
-        <a href="{{base}}/blog.html" class="label all-posts">All Posts</a>
-      </div>
-    </div>
-    <div>
+  {{latest}}
+
+  <section>
+    <h2 class="label-serif">Writing</h2>
+    <ul class="ym-list">
       {{recentPosts}}
-    </div>
-  </div>
-</section>
+    </ul>
+    <a class="label-serif more" href="{{base}}/blog.html">All writing &rarr;</a>
+  </section>
+
+  <section>
+    <h2 class="label-serif">Topics</h2>
+    <p class="topics">{{topics}}</p>
+  </section>
+
+  {{openSource}}
+</div>
