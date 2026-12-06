@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="ink">
+<html lang="en" data-palette="paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -22,8 +22,8 @@
       (function () {
         var p = null;
         try { p = localStorage.getItem("palette"); } catch (e) {}
-        if (p !== "ink" && p !== "warm" && p !== "night") {
-          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "ink";
+        if (p !== "paper" && p !== "mist" && p !== "night") {
+          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "paper";
         }
         document.documentElement.setAttribute("data-palette", p);
       })();
@@ -32,7 +32,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Chiron+Sung+HK:wght@400;700&family=Newsreader:ital,opsz,wght@1,6..72,400&family=JetBrains+Mono:wght@400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Chiron+Sung+HK:wght@400;700&family=JetBrains+Mono:wght@400&display=swap"
     />
     <link rel="stylesheet" href="{{base}}/styles.css" />
     <link
@@ -51,15 +51,20 @@
       </header>
 
       <aside id="sidebar" aria-label="Site">
-        <a class="wordmark" href="{{base}}/">foodchain.dev</a>
+        <a class="me" href="{{base}}/">
+          <span class="avatar" aria-hidden="true">JC</span>
+          <span class="me-text"><strong>Jeff Chung</strong><small>foodchain.dev</small></span>
+        </a>
         <nav aria-label="Main">
           {{nav}}
         </nav>
         <div class="sidebar-foot">
-          <button type="button" class="palette-toggle" id="palette-toggle">
-            <span class="palette-dot" aria-hidden="true"></span>
-            <span class="palette-name">Ink</span>
-          </button>
+          <div class="palette" role="group" aria-label="Colours">
+            <button type="button" data-set-palette="paper" title="Paper" aria-label="Paper colours"><span class="sw sw-paper"></span></button>
+            <button type="button" data-set-palette="mist" title="Mist" aria-label="Mist colours"><span class="sw sw-mist"></span></button>
+            <button type="button" data-set-palette="night" title="Night" aria-label="Night colours"><span class="sw sw-night"></span></button>
+          </div>
+          <a class="rss" href="{{base}}/feed.xml">RSS</a>
         </div>
       </aside>
       <div id="scrim" hidden></div>
@@ -85,30 +90,26 @@
         var root = document.documentElement;
 
         // ---- colour schemes ----
-        var PALETTES = [["ink", "Ink"], ["warm", "Warm paper"], ["night", "Night"]];
-        var btn = document.getElementById("palette-toggle");
-        function current() { return root.getAttribute("data-palette") || "ink"; }
+        function current() { return root.getAttribute("data-palette") || "paper"; }
         function giscusTheme() { return current() === "night" ? "noborder_dark" : "noborder_light"; }
-        function label() {
-          var name = "";
-          PALETTES.forEach(function (p) { if (p[0] === current()) name = p[1]; });
-          btn.querySelector(".palette-name").textContent = name;
-          btn.setAttribute("aria-label", "Change colours, now " + name);
+        function syncPalette() {
+          document.querySelectorAll("[data-set-palette]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-set-palette") === current()));
+          });
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
         }
-        btn.addEventListener("click", function () {
-          var i = 0;
-          PALETTES.forEach(function (p, k) { if (p[0] === current()) i = k; });
-          var next = PALETTES[(i + 1) % PALETTES.length][0];
-          root.setAttribute("data-palette", next);
-          try { localStorage.setItem("palette", next); } catch (e) {}
-          label();
-          var frame = document.querySelector("iframe.giscus-frame");
-          if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: giscusTheme() } } }, "https://giscus.app");
-          fitAll();
+        document.querySelectorAll("[data-set-palette]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var next = b.getAttribute("data-set-palette");
+            root.setAttribute("data-palette", next);
+            try { localStorage.setItem("palette", next); } catch (e) {}
+            syncPalette();
+            var frame = document.querySelector("iframe.giscus-frame");
+            if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: giscusTheme() } } }, "https://giscus.app");
+          });
         });
-        label();
+        syncPalette();
 
         // ---- navigation drawer on small screens ----
         var menu = document.getElementById("menu-btn");
@@ -123,22 +124,57 @@
         scrim.addEventListener("click", function () { setMenu(false); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
 
-        // ---- filter chips (writing list, notes) ----
-        document.querySelectorAll("[data-filter-group]").forEach(function (group) {
-          var target = document.querySelector('[data-filter-target="' + group.getAttribute("data-filter-group") + '"]');
-          if (!target) return;
-          group.addEventListener("click", function (e) {
-            var chip = e.target.closest(".chip");
-            if (!chip) return;
-            group.querySelectorAll(".chip").forEach(function (c) {
-              c.classList.toggle("is-active", c === chip);
-              c.setAttribute("aria-pressed", String(c === chip));
-            });
-            var f = chip.getAttribute("data-filter");
+        // ---- filters: topic chips + search (writing list), tag chips (notes) ----
+        document.querySelectorAll("[data-filter-target]").forEach(function (target) {
+          var name = target.getAttribute("data-filter-target");
+          var group = document.querySelector('[data-filter-group="' + name + '"]');
+          var search = name === "writing" ? document.getElementById("list-search") : null;
+          var tag = "";
+          function apply() {
+            var q = search ? search.value.trim().toLowerCase() : "";
+            var shown = 0;
             target.querySelectorAll("[data-tag]").forEach(function (el) {
-              el.hidden = !!f && el.getAttribute("data-tag") !== f;
+              var ok = (!tag || el.getAttribute("data-tag") === tag) &&
+                (!q || (el.getAttribute("data-title") || el.textContent.toLowerCase()).indexOf(q) !== -1);
+              el.hidden = !ok;
+              if (ok) shown++;
             });
-          });
+            target.querySelectorAll(".year-group").forEach(function (g) {
+              g.hidden = !g.querySelector("[data-tag]:not([hidden])");
+            });
+            var empty = target.querySelector(".list-empty");
+            if (empty) empty.hidden = shown > 0;
+          }
+          if (group) {
+            group.addEventListener("click", function (e) {
+              var chip = e.target.closest(".chip");
+              if (!chip) return;
+              group.querySelectorAll(".chip").forEach(function (c) {
+                c.classList.toggle("is-active", c === chip);
+                c.setAttribute("aria-pressed", String(c === chip));
+              });
+              tag = chip.getAttribute("data-filter");
+              apply();
+            });
+          }
+          if (search) search.addEventListener("input", apply);
+        });
+
+        // ---- keys: "/" search, j / k older / newer post ----
+        document.addEventListener("keydown", function (e) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          var t = e.target;
+          if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) {
+            if (e.key === "Escape") t.blur();
+            return;
+          }
+          var search = document.getElementById("list-search");
+          if (e.key === "/" && search && search.offsetParent) { e.preventDefault(); search.focus(); return; }
+          var rel = e.key === "j" ? "prev" : e.key === "k" ? "next" : null;
+          if (rel) {
+            var a = document.querySelector('.prev-next a[rel="' + rel + '"]');
+            if (a) location.href = a.href;
+          }
         });
 
         // keep the open post visible in the list
@@ -146,7 +182,7 @@
         if (active && window.matchMedia("(min-width: 900px)").matches) active.scrollIntoView({ block: "center" });
 
         // ---- keep text on the ruled lines below images, code, quotes ----
-        var FIT = ".letter-body > *, .letter-body .margin-note, .letter-body > p > .katex-display";
+        var FIT = ".letter-body > *, .letter-body > p > .katex-display";
         function fitAll() {
           document.querySelectorAll(FIT).forEach(function (el) {
             if (el.tagName === "HR") return;
