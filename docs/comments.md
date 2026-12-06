@@ -14,5 +14,7 @@ sign in with GitHub to comment. Nothing shows until step 3 is done.
    Paste it into `COMMENTS.categoryId` near the top of `build.js`.
 
 The repo id (`R_kgDOQ1iKFw`) is already filled in. After the next deploy,
-every post and every note page gets a Comments section with reactions, and
-notes get a "Reply" link.
+every post gets a Comments section with reactions, and every note on the
+Notes page gets a "Comments" drawer. Each post and note has its own thread,
+keyed by its path (for example `posts/tech/dynamic_programming_memo` or
+`notes/2026-12-06-1430`), so threads survive URL changes.

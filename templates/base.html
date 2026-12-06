@@ -1,18 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-palette="ink">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{{title}}</title>
     <meta name="description" content="{{description}}" />
-    <meta name="theme-color" content="#fffcf0" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#100f0f" media="(prefers-color-scheme: dark)" />
-    <script>
-      try {
-        var t = localStorage.getItem("theme");
-        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-      } catch (e) {}
-    </script>
+    <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href="{{canonical}}" />
     <link rel="icon" type="image/svg+xml" href="{{base}}/favicon.svg" />
     <meta property="og:type" content="{{ogType}}" />
@@ -24,11 +17,22 @@
     <meta name="twitter:creator" content="@jeffoodchain" />
     <link rel="alternate" type="application/rss+xml" title="foodchain" href="{{base}}/feed.xml" />
     <link rel="alternate" type="application/rss+xml" title="foodchain notes" href="{{base}}/notes.xml" />
+    <script>
+      // Colour scheme before first paint: saved choice, else Night for dark systems.
+      (function () {
+        var p = null;
+        try { p = localStorage.getItem("palette"); } catch (e) {}
+        if (p !== "ink" && p !== "warm" && p !== "night") {
+          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "ink";
+        }
+        document.documentElement.setAttribute("data-palette", p);
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Chiron+Sung+HK:wght@400;700&family=Newsreader:ital,opsz,wght@1,6..72,400&family=JetBrains+Mono:wght@400&display=swap"
     />
     <link rel="stylesheet" href="{{base}}/styles.css" />
     <link
@@ -37,101 +41,175 @@
     />
   </head>
   <body>
-    <header class="site-header">
-      <nav class="nav wrap" aria-label="Main">
-        <p class="crumbs"><a class="brand" href="{{base}}/">Jeff Chung</a>{{crumb}}</p>
-        <div class="nav-right">
-          <ul>
-            <li><a href="{{base}}/blog.html" class="{{navBlog}}">Writing</a></li>
-            <li><a href="{{base}}/notes.html" class="{{navNotes}}">Notes</a></li>
-            <li><a href="{{base}}/pr-wall.html" class="{{navPrs}}">PR Wall</a></li>
-            <li><a href="{{base}}/about.html" class="{{navAbout}}">About</a></li>
-          </ul>
-          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark">
-            <span class="knob" aria-hidden="true">
-              <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-              <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-            </span>
+    <div id="shell" data-layout="{{layout}}" data-primary="{{primary}}">
+      <header id="bar">
+        <button type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        {{back}}
+        <span class="bar-title">{{barTitle}}</span>
+      </header>
+
+      <aside id="sidebar" aria-label="Site">
+        <a class="wordmark" href="{{base}}/">foodchain.dev</a>
+        <nav aria-label="Main">
+          {{nav}}
+        </nav>
+        <div class="sidebar-foot">
+          <button type="button" class="palette-toggle" id="palette-toggle">
+            <span class="palette-dot" aria-hidden="true"></span>
+            <span class="palette-name">Ink</span>
           </button>
         </div>
-      </nav>
-    </header>
+      </aside>
+      <div id="scrim" hidden></div>
 
-    <main>
-      {{content}}
-    </main>
+      {{list}}
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <p><span class="mark">foodchain</span><span class="year">{{year}}</span></p>
-        <div class="links">
-          <a href="{{base}}/archive.html">Archive</a>
+      <main id="detail">
+        <div class="content">
+          {{content}}
+        </div>
+        <footer class="site-foot">
+          <span>foodchain · {{year}}</span>
           <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
           <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
           <a href="{{base}}/feed.xml">RSS</a>
-        </div>
-      </div>
-    </footer>
+        </footer>
+      </main>
+    </div>
+
     <script>
       (function () {
         var root = document.documentElement;
-        var media = window.matchMedia("(prefers-color-scheme: dark)");
-        function current() {
-          return root.getAttribute("data-theme") || (media.matches ? "dark" : "light");
+
+        // ---- colour schemes ----
+        var PALETTES = [["ink", "Ink"], ["warm", "Warm paper"], ["night", "Night"]];
+        var btn = document.getElementById("palette-toggle");
+        function current() { return root.getAttribute("data-palette") || "ink"; }
+        function giscusTheme() { return current() === "night" ? "noborder_dark" : "noborder_light"; }
+        function label() {
+          var name = "";
+          PALETTES.forEach(function (p) { if (p[0] === current()) name = p[1]; });
+          btn.querySelector(".palette-name").textContent = name;
+          btn.setAttribute("aria-label", "Change colours, now " + name);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
         }
-        function giscusTheme() {
-          return current() === "dark" ? "noborder_dark" : "noborder_light";
-        }
-        var btn = document.getElementById("theme-toggle");
-        function sync() {
-          if (btn) btn.setAttribute("aria-pressed", String(current() === "dark"));
+        btn.addEventListener("click", function () {
+          var i = 0;
+          PALETTES.forEach(function (p, k) { if (p[0] === current()) i = k; });
+          var next = PALETTES[(i + 1) % PALETTES.length][0];
+          root.setAttribute("data-palette", next);
+          try { localStorage.setItem("palette", next); } catch (e) {}
+          label();
           var frame = document.querySelector("iframe.giscus-frame");
           if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: giscusTheme() } } }, "https://giscus.app");
-        }
-        if (btn) {
-          btn.addEventListener("click", function () {
-            var next = current() === "dark" ? "light" : "dark";
-            root.setAttribute("data-theme", next);
-            try { localStorage.setItem("theme", next); } catch (e) {}
-            sync();
-          });
-        }
-        media.addEventListener && media.addEventListener("change", sync);
-        sync();
+          fitAll();
+        });
+        label();
 
-        // "2h", "3d" on recent notes; older ones keep the full date
-        var now = Date.now();
-        document.querySelectorAll("time[data-relative]").forEach(function (el) {
-          var t = Date.parse(el.getAttribute("datetime"));
-          if (isNaN(t)) return;
-          var m = Math.round((now - t) / 60000);
-          if (m < 0 || m > 7 * 24 * 60) return;
-          el.textContent = m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
+        // ---- navigation drawer on small screens ----
+        var menu = document.getElementById("menu-btn");
+        var sidebar = document.getElementById("sidebar");
+        var scrim = document.getElementById("scrim");
+        function setMenu(open) {
+          sidebar.classList.toggle("is-open", open);
+          scrim.hidden = !open;
+          menu.setAttribute("aria-expanded", String(open));
+        }
+        menu.addEventListener("click", function () { setMenu(!sidebar.classList.contains("is-open")); });
+        scrim.addEventListener("click", function () { setMenu(false); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+
+        // ---- filter chips (writing list, notes) ----
+        document.querySelectorAll("[data-filter-group]").forEach(function (group) {
+          var target = document.querySelector('[data-filter-target="' + group.getAttribute("data-filter-group") + '"]');
+          if (!target) return;
+          group.addEventListener("click", function (e) {
+            var chip = e.target.closest(".chip");
+            if (!chip) return;
+            group.querySelectorAll(".chip").forEach(function (c) {
+              c.classList.toggle("is-active", c === chip);
+              c.setAttribute("aria-pressed", String(c === chip));
+            });
+            var f = chip.getAttribute("data-filter");
+            target.querySelectorAll("[data-tag]").forEach(function (el) {
+              el.hidden = !!f && el.getAttribute("data-tag") !== f;
+            });
+          });
         });
 
-        // Comments (giscus): load with the current theme
-        var slot = document.querySelector(".giscus-slot");
-        if (slot) {
+        // keep the open post visible in the list
+        var active = document.querySelector("#list .is-active");
+        if (active && window.matchMedia("(min-width: 900px)").matches) active.scrollIntoView({ block: "center" });
+
+        // ---- keep text on the ruled lines below images, code, quotes ----
+        var FIT = ".letter-body > *, .letter-body .margin-note, .letter-body > p > .katex-display";
+        function fitAll() {
+          document.querySelectorAll(FIT).forEach(function (el) {
+            if (el.tagName === "HR") return;
+            var body = el.closest(".letter-body");
+            var row = parseFloat(getComputedStyle(body).lineHeight) || 40;
+            el.style.setProperty("--fit", "0px");
+            var h = el.getBoundingClientRect().height;
+            el.style.setProperty("--fit", ((row - (h % row)) % row).toFixed(2) + "px");
+          });
+        }
+        // photos load lazily and diagrams render late: re-align when they change size
+        if (window.ResizeObserver) {
+          var queued = false;
+          var ro = new ResizeObserver(function () {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(function () { queued = false; fitAll(); });
+          });
+          document.querySelectorAll(".letter-body > figure, .letter-body > pre, .letter-body > .table-wrap, .letter-body .katex-display, .letter-body pre.mermaid").forEach(function (el) { ro.observe(el); });
+        }
+        window.addEventListener("load", fitAll);
+        window.addEventListener("resize", fitAll);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+        fitAll();
+
+        // ---- comments (giscus): one thread per post or note ----
+        function loadComments(host) {
+          var cfg = document.getElementById("giscus-config");
+          if (!cfg || host.querySelector("iframe, script")) return;
+          document.querySelectorAll(".giscus-host").forEach(function (h) {
+            if (h !== host) h.innerHTML = "";
+          });
+          var d = cfg.dataset;
+          var holder = document.createElement("div");
+          holder.className = "giscus";
+          host.appendChild(holder);
           var s = document.createElement("script");
           s.src = "https://giscus.app/client.js";
           s.async = true;
           s.crossOrigin = "anonymous";
-          var d = slot.dataset;
           [["repo", d.repo], ["repo-id", d.repoId], ["category", d.category], ["category-id", d.categoryId],
-           ["mapping", "pathname"], ["strict", "1"], ["reactions-enabled", "1"], ["emit-metadata", "0"],
-           ["input-position", "top"], ["lang", "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
+           ["mapping", "specific"], ["term", host.getAttribute("data-term")], ["strict", "1"],
+           ["reactions-enabled", "1"], ["emit-metadata", "0"], ["input-position", "top"],
+           ["lang", "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
             .forEach(function (kv) { s.setAttribute("data-" + kv[0], kv[1]); });
-          slot.appendChild(s);
+          host.appendChild(s);
         }
+        document.querySelectorAll("details.comments-drawer").forEach(function (det) {
+          det.addEventListener("toggle", function () {
+            if (!det.open) return;
+            document.querySelectorAll("details.comments-drawer[open]").forEach(function (o) { if (o !== det) o.open = false; });
+            loadComments(det.querySelector(".giscus-host"));
+          });
+          if (det.open) loadComments(det.querySelector(".giscus-host"));
+        });
+        document.querySelectorAll(".giscus-host[data-autoload]").forEach(loadComments);
       })();
     </script>
     <script type="module">
       if (document.querySelector("pre.mermaid")) {
-        const { default: mermaid } = await import(
-          "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
-        );
-        mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+        const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+        const night = document.documentElement.getAttribute("data-palette") === "night";
+        mermaid.initialize({ startOnLoad: true, theme: night ? "dark" : "neutral" });
       }
     </script>
   </body>
