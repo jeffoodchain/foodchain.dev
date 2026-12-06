@@ -214,6 +214,23 @@ function excerpt(html, max = 160) {
   return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
+// Chinese or English. `lang: zh` / `lang: en` in front matter wins; otherwise
+// a post is Chinese when it has at least as many Han characters as English words.
+const LANGS = [
+  { key: "zh", label: "中文", html: "zh-Hant" },
+  { key: "en", label: "English", html: "en" },
+];
+function detectLang(attr, html) {
+  const a = String(attr || "").toLowerCase();
+  if (a.startsWith("zh")) return "zh";
+  if (a.startsWith("en")) return "en";
+  const text = html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ");
+  const han = (text.match(/[㐀-鿿豈-﫿]/g) || []).length;
+  const words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  return han > 0 && han >= words ? "zh" : "en";
+}
+const htmlLang = (lang) => (LANGS.find((l) => l.key === lang) || LANGS[1]).html;
+
 // Template substitution that does not interpret `$` sequences in values.
 function fill(template, values) {
   return template.replace(/\{\{(\w+)\}\}/g, (match, key) =>
@@ -239,13 +256,21 @@ const NAV = [
 
 const NAV_COUNTS = {};
 
+// Writing has a sub-link per language: blog.html#zh, blog.html#en
 function navHtml(active, base) {
+  const sub = (i) =>
+    i.key === "blog"
+      ? `<ul class="nav-sub">${LANGS.map(
+          (l) =>
+            `<li><a href="${base}/blog.html#${l.key}" data-lang-link="${l.key}"${l.key === "zh" ? ' lang="zh-Hant"' : ""}><span>${l.label}</span><small>${NAV_COUNTS[`blog-${l.key}`] || 0}</small></a></li>`
+        ).join("")}</ul>`
+      : "";
   return NAV.map(
     (group) =>
       `<ul>${group
         .map(
           (i) =>
-            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${i.label}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a></li>`
+            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${i.label}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a>${sub(i)}</li>`
         )
         .join("")}</ul>`
   ).join("\n          ");
@@ -253,8 +278,9 @@ function navHtml(active, base) {
 
 // layout "list": sidebar + list pane + reading pane; "single": sidebar + one card.
 // primary: which pane a phone shows ("list" or "detail").
-function renderPage({ title, description, content, base, list = "", primary = "detail", ogType = "website", nav = "", path = "", back = "", barTitle = "" }) {
+function renderPage({ title, description, content, base, list = "", primary = "detail", ogType = "website", nav = "", path = "", back = "", barTitle = "", lang = "en" }) {
   return fill(baseTemplate, {
+    htmlLang: htmlLang(lang),
     title: escapeHtml(title),
     description: escapeHtml(description || SITE_DESCRIPTION),
     ogType,
@@ -290,8 +316,8 @@ function copyDir(src, dest) {
 }
 
 // A sheet of ruled paper: optional meta line, title over a double rule, body.
-function sheet({ meta = "", title, body, after = "", cls = "", toc = "" }) {
-  return `<article class="sheet ${cls}">
+function sheet({ meta = "", title, body, after = "", cls = "", toc = "", lang = "" }) {
+  return `<article class="sheet ${cls}"${lang ? ` lang="${htmlLang(lang)}"` : ""}>
           <header class="sheet-head">
             ${meta ? `<p class="sheet-meta">${meta}</p>` : ""}
             <h1 class="sheet-title">${title}</h1>
@@ -330,7 +356,21 @@ function slashDate(date) {
   return `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())}`;
 }
 
-// The middle pane: title, count, topic chips, and every post.
+// 全部 / 中文 / English: a segmented switch that filters on data-lang.
+// The choice is shared by the Writing list and Notes (and blog.html#zh picks it).
+function langSwitch(group, items) {
+  const count = (k) => items.filter((x) => !k || x.lang === k).length;
+  return `<div class="seg" data-filter-group="${group}" data-filter-attr="lang" role="toolbar" aria-label="Language">
+          <button type="button" class="chip is-active" data-filter="" aria-pressed="true" lang="zh-Hant">全部 <small>${count("")}</small></button>
+          ${LANGS.map((l) => `<button type="button" class="chip" data-filter="${l.key}" aria-pressed="false"${l.key === "zh" ? ' lang="zh-Hant"' : ""}>${l.label} <small>${count(l.key)}</small></button>`).join("\n          ")}
+        </div>`;
+}
+
+// What an empty list says, per language filter
+const EMPTY_ATTRS = (noun) =>
+  `data-msg="No ${noun} match." data-msg-zh="還沒有中文的${noun === "posts" ? "文章" : "筆記"}。" data-msg-en="No ${noun} in English yet."`;
+
+// The middle pane: title, count, language switch, topic chips, and every post.
 function writingList(list, base, { activeKey = "", title = "Writing", chips = true } = {}) {
   const cats = [...new Set(list.map((p) => p.category))].sort();
   const chipHtml =
@@ -353,7 +393,7 @@ function writingList(list, base, { activeKey = "", title = "Writing", chips = tr
           const key = `${p.category}/${p.slug}`;
           const on = key === activeKey;
           const ym = isValidDate(p.date) ? `${p.date.getUTCFullYear()} · ${pad(p.date.getUTCMonth() + 1)}` : "undated";
-          return `<li data-tag="${escapeHtml(p.category)}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item${on ? " is-active" : ""}" href="${postHref(p, base)}"${on ? ' aria-current="page"' : ""}><span class="li-title">${escapeHtml(p.title)}</span><span class="li-meta"><time datetime="${isoDate(p.date)}">${ym}</time><span>${escapeHtml(p.category)}</span><span>${p.minutes} min</span></span></a></li>`;
+          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item${on ? " is-active" : ""}" href="${postHref(p, base)}"${on ? ' aria-current="page"' : ""}><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-meta"><time datetime="${isoDate(p.date)}">${ym}</time><span>${escapeHtml(p.category)}</span><span>${p.minutes} min</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中</span>' : ""}</span></a></li>`;
         })
         .join("\n            ");
       return `<section class="year-group"><h3>${y}</h3><ul>
@@ -368,11 +408,12 @@ function writingList(list, base, { activeKey = "", title = "Writing", chips = tr
             <input type="search" id="list-search" placeholder="Search ${escapeHtml(title.toLowerCase())}" autocomplete="off" aria-label="Search posts" />
             <kbd>/</kbd>
           </label>
+          ${langSwitch("writing", list)}
           ${chipHtml}
         </div>
-        <div class="list-groups" data-filter-target="writing">
+        <div class="list-groups" data-filter-target="writing" data-search="list-search">
           ${groups}
-          <p class="list-empty" hidden>No posts match.</p>
+          <p class="list-empty" hidden ${EMPTY_ATTRS("posts")}>No posts match.</p>
         </div>`;
 }
 
@@ -404,10 +445,19 @@ function commentsDrawer(term, open) {
 // ---------------------------------------------------------------------------
 // Notes
 // ---------------------------------------------------------------------------
+const TPE = "Asia/Taipei";
+function tpeParts(date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: TPE, year: "numeric", month: "long", day: "numeric", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+  return { ...parts, key: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
 function noteTime(date) {
-  const d = date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Taipei" });
-  const t = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei" });
-  return `${d} ${t}`;
+  const p = tpeParts(date);
+  return `${p.month.slice(0, 3)} ${p.day}, ${p.year} ${p.time}`;
 }
 
 function noteHref(note, base) {
@@ -419,27 +469,53 @@ function tagClass(tag) {
   return `tag-${i < 0 ? 5 : Math.min(i, 4) + 1}`;
 }
 
-function noteCard(note, base, { open = false } = {}) {
+// The post a note links to (`post: tech/slug`), as a small card under the note
+function linkedPost(post, base) {
+  return `<a class="log-linked" href="${postHref(post, base)}"${post.lang === "zh" ? ' lang="zh-Hant"' : ""}>
+              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>Linked post <span>${escapeHtml(post.category)} · ${post.minutes} min</span></span>
+              <span class="ll-title">${escapeHtml(post.title)}</span>
+              <span class="ll-excerpt">${escapeHtml(post.description)}</span>
+            </a>`;
+}
+
+// One entry in the notes logbook: time in the margin, text on the page.
+// withDate: show the day in the margin too (when entries are not grouped by day).
+function noteEntry(note, base, { open = false, withDate = false } = {}) {
   const href = noteHref(note, base);
-  const quoted = note.quote
-    ? `<a class="note-quote" href="${postHref(note.quote, base)}">
-            <span class="q-label">From Writing</span>
-            <span class="q-title">${escapeHtml(note.quote.title)}</span>
-            <span class="q-excerpt">${escapeHtml(note.quote.description)}</span>
-          </a>`
-    : "";
+  const p = tpeParts(note.date);
   const body = note.html.replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
-  return `<article class="note-card ${note.tag ? tagClass(note.tag) : "tag-none"}" id="${escapeHtml(note.slug)}" data-tag="${escapeHtml(note.tag)}">
-          <header class="note-meta">
-            ${note.tag ? `<span class="note-tag">${escapeHtml(note.tag)}</span>` : ""}
-            <a class="note-time" href="${href}"><time datetime="${note.date.toISOString()}">${noteTime(note.date)}</time></a>
-          </header>
-          <div class="note-body">
-            ${body}
+  return `<article class="log-entry ${note.tag ? tagClass(note.tag) : "tag-none"}" id="${escapeHtml(note.slug)}" data-item data-tag="${escapeHtml(note.tag)}" data-lang="${note.lang}">
+          <a class="log-time" href="${href}" title="${escapeHtml(noteTime(note.date))}"><time datetime="${note.date.toISOString()}">${withDate ? `<span class="lt-day">${p.month.slice(0, 3)} ${p.day}</span>` : ""}${p.time}</time></a>
+          <div class="log-main">
+            <div class="log-body"${note.lang === "zh" ? ' lang="zh-Hant"' : ""}>
+              ${body}
+            </div>
+            ${note.quote ? linkedPost(note.quote, base) : ""}
+            <footer class="log-foot">
+              ${note.tag ? `<span class="log-tag">${escapeHtml(note.tag)}</span>` : ""}
+              <a class="log-perma" href="${href}">#${note.number}</a>
+            </footer>
+            ${commentsDrawer(`notes/${note.slug}`, open)}
           </div>
-          ${quoted}
-          ${commentsDrawer(`notes/${note.slug}`, open)}
         </article>`;
+}
+
+// Notes grouped by day (Taipei time), newest first
+function noteDays(list, base, opts = {}) {
+  const days = new Map();
+  for (const n of list) {
+    const p = tpeParts(n.date);
+    if (!days.has(p.key)) days.set(p.key, { p, notes: [] });
+    days.get(p.key).notes.push(n);
+  }
+  return [...days.values()]
+    .map(
+      ({ p, notes }) => `<section class="log-day">
+          <h2 class="log-date"><span class="ld-num">${p.day}</span><span class="ld-rest"><span>${p.month} ${p.year}</span><small>${p.weekday}</small></span></h2>
+          ${notes.map((n) => noteEntry(n, base, opts)).join("\n          ")}
+        </section>`
+    )
+    .join("\n        ");
 }
 
 function notesFeed(notes) {
@@ -645,6 +721,8 @@ for (const category of categoryDirs) {
       html,
       description: attributes.description || excerpt(html),
       minutes: readingMinutes(html),
+      lang: detectLang(attributes.lang, html),
+      notes: [],
     });
   }
 }
@@ -671,16 +749,34 @@ if (fs.existsSync(NOTES_DIR)) {
     const quote = attributes.post ? posts.find((p) => `${p.category}/${p.slug}` === String(attributes.post)) : null;
     if (attributes.post && !quote) console.warn(`Warning: note ${file} quotes unknown post "${attributes.post}"`);
     const tag = attributes.tag ? String(attributes.tag).trim() : "";
-    notes.push({ slug, date, html, quote, tag, plain: excerpt(html, 200) || "Note" });
+    notes.push({ slug, date, html, quote, tag, lang: detectLang(attributes.lang, html), plain: excerpt(html, 200) || "Note" });
   }
   // number oldest first (#1), show newest first
   notes.sort((a, b) => a.date - b.date).forEach((n, i) => (n.number = i + 1));
   notes.reverse();
+  // backlinks: each post knows the notes that link to it
+  for (const n of notes) if (n.quote) n.quote.notes.push(n);
 }
 
 // Sidebar counts
 NAV_COUNTS.blog = posts.length;
 NAV_COUNTS.notes = notes.length;
+for (const l of LANGS) NAV_COUNTS[`blog-${l.key}`] = posts.filter((p) => p.lang === l.key).length;
+
+// Under a post: the notes that link to it
+function backlinks(post, base) {
+  if (!post.notes.length) return "";
+  return `<section class="backlinks">
+            <h2 class="after-heading">Notes that link here</h2>
+            <ul>
+              ${post.notes
+                .map(
+                  (n) => `<li><a href="${noteHref(n, base)}"><time datetime="${n.date.toISOString()}">${escapeHtml(noteTime(n.date))}</time><span${n.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(excerpt(n.html, 140))}</span></a></li>`
+                )
+                .join("\n              ")}
+            </ul>
+          </section>`;
+}
 
 // Older / newer post links under a post (also used by the j/k keys)
 function prevNext(post, base) {
@@ -714,8 +810,10 @@ for (const post of posts) {
         title: escapeHtml(post.title),
         toc: tocBlock(post.html),
         body: post.html,
-        after: prevNext(post, base) + postComments(`posts/${key}`),
+        lang: post.lang,
+        after: prevNext(post, base) + backlinks(post, base) + postComments(`posts/${key}`),
       }) + comments,
+    lang: post.lang,
     list: writingList(posts, base, { activeKey: key }),
     primary: "detail",
     base,
@@ -772,11 +870,14 @@ for (const note of notes) {
     title: `${note.plain.slice(0, 60)} | ${SITE_NAME} notes`,
     description: note.plain,
     content: `<div class="card-page">
-          ${noteCard(note, "..", { open: true })}
+          <div class="log">
+            ${noteDays([note], "..", { open: true })}
+          </div>
           <p class="back-link"><a href="../notes.html">&larr; All notes</a></p>
         </div>` + comments,
     base: "..",
     ogType: "article",
+    lang: note.lang,
     nav: "notes",
     back: "notes.html",
     barTitle: "Notes",
@@ -801,10 +902,11 @@ for (const note of notes) {
           <header class="page-intro">
             <h1 class="page-title">Notes</h1>
             <p class="page-desc">Short thoughts, links I found, and things in progress. Longer ones go to <a href="./blog.html">Writing</a>.</p>
-            ${chips}
+            ${notes.length ? `<div class="filters">${langSwitch("notes", notes)}${chips}</div>` : ""}
           </header>
-          <div class="note-stack" data-filter-target="notes">
-            ${notes.length ? notes.map((n) => noteCard(n, ".")).join("\n          ") : `<p class="empty">No notes yet.</p>`}
+          <div class="log" data-filter-target="notes">
+            ${notes.length ? noteDays(notes, ".") : ""}
+            <p class="empty"${notes.length ? " hidden" : ""} ${EMPTY_ATTRS("notes")}>No notes yet.</p>
           </div>
         </div>` + comments,
     base: ".",
@@ -894,8 +996,8 @@ sitemapPaths.unshift("");
   if (notes.length) {
     sections.push(`<section class="home-sec">
             <h2 class="label-serif">Notes</h2>
-            <div class="note-stack compact">
-              ${notes.slice(0, 2).map((n) => noteCard(n, ".")).join("\n              ")}
+            <div class="log compact">
+              ${notes.slice(0, 2).map((n) => noteEntry(n, ".", { withDate: true })).join("\n              ")}
             </div>
             <a class="more" href="notes.html">All notes &rarr;</a>
           </section>`);
@@ -960,6 +1062,7 @@ if (fs.existsSync("docs/writing-guide.md")) {
     title: `${attributes.title || "Writing guide"} | ${SITE_NAME}`,
     description: "Formatting examples for foodchain posts.",
     content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body: renderMarkdown(body) })}</div>`,
+    lang: detectLang(attributes.lang, renderMarkdown(body)),
     base: ".",
     barTitle: "Guide",
   });

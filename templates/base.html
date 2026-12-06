@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="paper">
+<html lang="{{htmlLang}}" data-palette="paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -124,40 +124,94 @@
         scrim.addEventListener("click", function () { setMenu(false); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
 
-        // ---- filters: topic chips + search (writing list), tag chips (notes) ----
+        // ---- filters: language switch, topic / tag chips, search ----
+        // Each [data-filter-target] is filtered by every group that names it;
+        // a group filters on data-<data-filter-attr> (default "tag").
+        // The language choice is shared across pages for this visit, and
+        // blog.html#zh / #en pick it from a link.
+        function hashLang() {
+          var h = location.hash.slice(1);
+          return h === "zh" || h === "en" ? h : null;
+        }
+        function savedLang() {
+          var v = hashLang();
+          if (v !== null) return v;
+          try { v = sessionStorage.getItem("lang"); } catch (e) {}
+          return v === "zh" || v === "en" ? v : "";
+        }
+        var filterSetters = [];
         document.querySelectorAll("[data-filter-target]").forEach(function (target) {
           var name = target.getAttribute("data-filter-target");
-          var group = document.querySelector('[data-filter-group="' + name + '"]');
-          var search = name === "writing" ? document.getElementById("list-search") : null;
-          var tag = "";
+          var groups = document.querySelectorAll('[data-filter-group="' + name + '"]');
+          var searchId = target.getAttribute("data-search");
+          var search = searchId ? document.getElementById(searchId) : null;
+          var state = {};
           function apply() {
             var q = search ? search.value.trim().toLowerCase() : "";
             var shown = 0;
-            target.querySelectorAll("[data-tag]").forEach(function (el) {
-              var ok = (!tag || el.getAttribute("data-tag") === tag) &&
-                (!q || (el.getAttribute("data-title") || el.textContent.toLowerCase()).indexOf(q) !== -1);
+            target.querySelectorAll("[data-item]").forEach(function (el) {
+              var ok = !q || (el.getAttribute("data-title") || el.textContent.toLowerCase()).indexOf(q) !== -1;
+              for (var attr in state) {
+                if (state[attr] && el.getAttribute("data-" + attr) !== state[attr]) ok = false;
+              }
               el.hidden = !ok;
               if (ok) shown++;
             });
-            target.querySelectorAll(".year-group").forEach(function (g) {
-              g.hidden = !g.querySelector("[data-tag]:not([hidden])");
+            target.querySelectorAll(".year-group, .log-day").forEach(function (g) {
+              g.hidden = !g.querySelector("[data-item]:not([hidden])");
             });
-            var empty = target.querySelector(".list-empty");
-            if (empty) empty.hidden = shown > 0;
+            var empty = target.querySelector("[data-msg]");
+            if (empty && target.querySelector("[data-item]")) {
+              var only = state.lang && !q && !state.tag;
+              empty.textContent = empty.getAttribute(only ? "data-msg-" + state.lang : "data-msg");
+              empty.hidden = shown > 0;
+            }
           }
-          if (group) {
+          function select(group, value) {
+            var attr = group.getAttribute("data-filter-attr") || "tag";
+            group.querySelectorAll(".chip").forEach(function (c) {
+              var on = c.getAttribute("data-filter") === value;
+              c.classList.toggle("is-active", on);
+              c.setAttribute("aria-pressed", String(on));
+            });
+            state[attr] = value;
+          }
+          groups.forEach(function (group) {
             group.addEventListener("click", function (e) {
               var chip = e.target.closest(".chip");
               if (!chip) return;
-              group.querySelectorAll(".chip").forEach(function (c) {
-                c.classList.toggle("is-active", c === chip);
-                c.setAttribute("aria-pressed", String(c === chip));
-              });
-              tag = chip.getAttribute("data-filter");
+              var value = chip.getAttribute("data-filter");
+              select(group, value);
+              if (group.getAttribute("data-filter-attr") === "lang") {
+                try { sessionStorage.setItem("lang", value); } catch (err) {}
+                if (hashLang() !== null) history.replaceState(null, "", location.pathname + location.search);
+                markLangLinks(value);
+              }
               apply();
             });
+          });
+          function setLang(value) {
+            groups.forEach(function (g) { if (g.getAttribute("data-filter-attr") === "lang") select(g, value); });
+            apply();
           }
+          filterSetters.push(setLang);
+          setLang(savedLang());
           if (search) search.addEventListener("input", apply);
+        });
+        // sidebar: highlight 中文 / English while that language is picked
+        function markLangLinks(value) {
+          document.querySelectorAll("[data-lang-link]").forEach(function (a) {
+            a.classList.toggle("is-on", filterSetters.length > 0 && a.getAttribute("data-lang-link") === value);
+          });
+        }
+        markLangLinks(savedLang());
+        window.addEventListener("hashchange", function () {
+          var v = hashLang();
+          if (v === null) return;
+          try { sessionStorage.setItem("lang", v); } catch (e) {}
+          filterSetters.forEach(function (f) { f(v); });
+          markLangLinks(v);
+          setMenu(false);
         });
 
         // ---- keys: "/" search, j / k older / newer post ----
@@ -226,7 +280,7 @@
           [["repo", d.repo], ["repo-id", d.repoId], ["category", d.category], ["category-id", d.categoryId],
            ["mapping", "specific"], ["term", host.getAttribute("data-term")], ["strict", "1"],
            ["reactions-enabled", "1"], ["emit-metadata", "0"], ["input-position", "top"],
-           ["lang", "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
+           ["lang", (root.getAttribute("lang") || "").indexOf("zh") === 0 ? "zh-TW" : "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
             .forEach(function (kv) { s.setAttribute("data-" + kv[0], kv[1]); });
           host.appendChild(s);
         }

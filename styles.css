@@ -1,7 +1,7 @@
 /* ==================================================================
    foodchain.dev
    A notebook you can browse: sidebar, a list of writing, and a
-   reading sheet on dotted paper with a margin line.
+   reading sheet on ruled paper with a margin line.
    ================================================================== */
 
 /* ------------------------------------------------------------------ */
@@ -18,7 +18,7 @@
   --muted: #6f6e69;
   --faint: #b7b5ac;
   --rule: #e6e4d9;
-  --dot: #d6d3c4;
+  --line: #e4dfcb;
   --accent: #af3029;
   --margin: rgba(175, 48, 41, 0.35);
   --hl: #f3d97a;
@@ -40,7 +40,7 @@
   --muted: #66737e;
   --faint: #a9b4bd;
   --rule: #dfe5ea;
-  --dot: #c9d2da;
+  --line: #dae2e9;
   --accent: #2f6db5;
   --margin: rgba(47, 109, 181, 0.3);
   --hl: #cfe3f7;
@@ -62,7 +62,7 @@
   --muted: #9f9d96;
   --faint: #575653;
   --rule: #2c2b26;
-  --dot: #34332d;
+  --line: #2b2a24;
   --accent: #e8705f;
   --margin: rgba(232, 112, 95, 0.35);
   --hl: rgba(173, 131, 1, 0.55);
@@ -273,6 +273,25 @@ kbd {
 
 #sidebar nav a.active small {
   color: var(--accent);
+}
+
+/* 中文 / English under Writing */
+#sidebar nav .nav-sub {
+  margin: 2px 0 4px 14px;
+  padding: 0 0 0 8px;
+  border-top: 0;
+  border-left: 1px solid var(--rule);
+}
+
+#sidebar nav .nav-sub a {
+  padding: 3px 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+#sidebar nav .nav-sub a.is-on {
+  color: var(--accent);
+  font-weight: 500;
 }
 
 .sidebar-foot {
@@ -609,6 +628,64 @@ kbd {
   color: var(--paper);
 }
 
+/* 全部 / 中文 / English */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--paper-2);
+}
+
+.seg .chip {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  line-height: 22px;
+}
+
+.seg .chip small {
+  margin-left: 2px;
+  font-size: 11px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg .chip:hover {
+  color: var(--ink);
+}
+
+.seg .chip.is-active {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 0 0 1px var(--rule), 0 1px 2px var(--shadow);
+}
+
+.seg .chip.is-active small {
+  color: var(--accent);
+}
+
+.seg + .chips {
+  margin-top: 8px;
+}
+
+.li-meta .li-lang {
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--accent);
+}
+
+.li-meta .li-lang::before {
+  content: none;
+}
+
 .year-group h3 {
   padding: 14px 18px 4px;
   font-family: var(--serif);
@@ -662,7 +739,7 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ */
-/* Reading sheet: dotted paper with a margin line                      */
+/* Reading sheet: ruled paper with a margin line                       */
 /* ------------------------------------------------------------------ */
 
 .sheet {
@@ -711,6 +788,8 @@ kbd {
 }
 
 .sheet-title {
+  padding-bottom: 16px;
+  border-bottom: 3px double var(--line);
   font-family: var(--serif);
   font-size: 38px;
   font-weight: 600;
@@ -783,7 +862,7 @@ kbd {
   color: var(--accent);
 }
 
-/* The text column sits on a dot grid, one row of dots per line */
+/* The text column sits on ruled lines, one line per row of text */
 .letter-body {
   display: flow-root;
   max-width: var(--measure);
@@ -792,9 +871,9 @@ kbd {
   line-height: var(--row);
   color: var(--ink);
   overflow-wrap: break-word;
-  background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.6px);
-  background-size: 22px var(--row);
-  background-position: 0 calc(var(--row) - 6px);
+  background-image: linear-gradient(to bottom, transparent calc(var(--row) - 1px), var(--line) calc(var(--row) - 1px));
+  background-size: 100% var(--row);
+  background-position: 0 -4px;
 }
 
 .letter-body :where(p, ul, ol, dl) {
@@ -927,7 +1006,7 @@ kbd {
   color: var(--ink-2);
 }
 
-/* inline pieces must not stretch a line off the dot rows */
+/* inline pieces must not stretch a line off the ruled lines */
 .letter-body :where(em, mark, code, strong, a, sup, sub, small, kbd, .katex) {
   line-height: 1;
 }
@@ -1050,6 +1129,7 @@ kbd {
 @container (min-width: 780px) {
   .letter-body .noted {
     position: relative;
+    margin-bottom: var(--row);
   }
   .letter-body .noted .margin-note {
     position: absolute;
@@ -1476,71 +1556,138 @@ kbd {
 .tag-5 { --tag: var(--tag-5); }
 .tag-none { --tag: var(--faint); }
 
-.note-stack {
+/* Notes: a logbook. Days as headings, the time of each note in the
+   margin to the left of the red line, the note itself on the page. */
+.log {
+  --gutter: 58px;
+  --gap: 24px;
+  position: relative;
+}
+
+.log::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--gutter) + var(--gap) / 2 - 1px);
+  width: 2px;
+  background: var(--margin);
+}
+
+.log-day + .log-day {
+  margin-top: 18px;
+}
+
+.log-date {
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr);
+  column-gap: var(--gap);
+  align-items: center;
+  padding: 6px 0 10px;
+  font-weight: 400;
+}
+
+.ld-num {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ld-rest {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  line-height: 1.25;
 }
 
-.note-card {
-  padding: 16px 20px 14px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--tag);
-  border-radius: 10px;
-  background: var(--paper);
+.ld-rest span {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--ink-2);
 }
 
-.note-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
+.ld-rest small {
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.log-entry {
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr);
+  column-gap: var(--gap);
+  scroll-margin-top: 24px;
+}
+
+.log-entry > * {
+  padding: 12px 0 14px;
+}
+
+.log-entry + .log-entry > * {
+  border-top: 1px dashed var(--rule);
+}
+
+.log-entry + .log-entry > .log-time {
+  border-top-color: transparent;
+}
+
+.log-time {
+  font-family: var(--mono);
   font-size: 12.5px;
-}
-
-.note-tag {
-  color: var(--tag);
-  font-weight: 600;
-}
-
-.note-time {
-  margin-left: auto;
+  line-height: 30px;
+  text-align: right;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.note-time:hover {
+.log-time:hover {
   color: var(--accent);
 }
 
-.note-body {
-  font-family: var(--serif);
-  font-size: 18.5px;
-  line-height: 1.6;
+.lt-day {
+  display: block;
+  margin-bottom: -10px;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
-.note-body p + p {
+.log-entry:target .log-time {
+  color: var(--accent);
+}
+
+.log-body {
+  font-family: var(--serif);
+  font-size: 18.5px;
+  line-height: 30px;
+}
+
+.log-body p + p {
   margin-top: 10px;
 }
 
-.note-body :where(ul, ol) {
+.log-body :where(ul, ol) {
   margin: 8px 0;
   padding-left: 22px;
   list-style: disc;
 }
 
-.note-body a {
+.log-body a {
   text-decoration: underline;
   text-decoration-color: var(--link-line);
   text-underline-offset: 3px;
 }
 
-.note-body a:hover {
+.log-body a:hover {
   color: var(--accent);
 }
 
-.note-body em {
+.log-body em {
   font-style: italic;
   padding: 0 0.1em;
   background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 90%, transparent 90%);
@@ -1548,12 +1695,12 @@ kbd {
   box-decoration-break: clone;
 }
 
-.note-body mark {
+.log-body mark {
   color: inherit;
   background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 90%, transparent 90%);
 }
 
-.note-body code {
+.log-body code {
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--paper-2);
@@ -1561,16 +1708,16 @@ kbd {
   font-size: 0.78em;
 }
 
-.note-body figure {
+.log-body figure {
   margin: 10px 0;
 }
 
-.note-body img {
+.log-body img {
   border-radius: 8px;
   border: 1px solid var(--rule);
 }
 
-.note-body blockquote {
+.log-body blockquote {
   margin: 8px 0;
   padding-left: 14px;
   border-left: 2px solid var(--faint);
@@ -1578,33 +1725,52 @@ kbd {
   color: var(--ink-2);
 }
 
-.note-quote {
-  display: flex;
-  flex-direction: column;
+/* A note that links to a post */
+.log-linked {
+  display: grid;
   gap: 2px;
   margin-top: 12px;
-  padding: 10px 14px;
+  padding: 10px 14px 12px;
   border: 1px solid var(--rule);
   border-radius: 8px;
   background: var(--paper-2);
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.note-quote:hover {
-  border-color: var(--faint);
+.log-linked:hover {
+  border-color: var(--margin);
+  transform: translateY(-1px);
 }
 
-.note-quote .q-label {
-  font-size: 11.5px;
+.ll-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.ll-label svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.ll-label span {
+  margin-left: auto;
+  font-weight: 400;
   color: var(--muted);
 }
 
-.note-quote .q-title {
+.ll-title {
   font-family: var(--serif);
   font-size: 17px;
   font-weight: 600;
+  line-height: 1.35;
 }
 
-.note-quote .q-excerpt {
+.ll-excerpt {
   font-family: var(--serif);
   font-size: 15px;
   line-height: 1.5;
@@ -1613,6 +1779,125 @@ kbd {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.log-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.log-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tag);
+  font-weight: 500;
+}
+
+.log-tag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tag);
+}
+
+.log-perma {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.log-perma:hover {
+  color: var(--accent);
+}
+
+.log .empty {
+  padding-left: calc(var(--gutter) + var(--gap));
+}
+
+/* Home: the two latest notes, day in the margin */
+.log.compact .log-entry > * {
+  padding: 10px 0 10px;
+}
+
+.log.compact .log-body {
+  font-size: 17px;
+  line-height: 28px;
+}
+
+.log.compact .log-time {
+  line-height: 28px;
+}
+
+/* Under a post: notes that link to it */
+.backlinks {
+  max-width: var(--measure);
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.backlinks ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.backlinks a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--margin);
+  border-radius: 8px;
+}
+
+.backlinks a:hover {
+  background: var(--hover);
+}
+
+.backlinks time {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.backlinks span {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.filters {
+  margin-top: 6px;
+}
+
+.filters .chips.pills {
+  margin-top: 8px;
+}
+
+/* Chinese: a little air between characters, even edges */
+.sheet:lang(zh) .letter-body,
+.log-body:lang(zh) {
+  letter-spacing: 0.04em;
+  text-align: justify;
+}
+
+.sheet:lang(zh) .sheet-title,
+.li-title:lang(zh),
+.ll-title:lang(zh),
+.pn-title:lang(zh) {
+  letter-spacing: 0.02em;
 }
 
 .comments-drawer {
@@ -1651,14 +1936,6 @@ kbd {
 
 .comments-drawer .giscus-host {
   padding-top: 10px;
-}
-
-.note-stack.compact .note-card {
-  padding: 12px 16px 10px;
-}
-
-.note-stack.compact .note-body {
-  font-size: 17px;
 }
 
 .back-link {
@@ -1827,7 +2104,18 @@ kbd {
   .pn-next {
     text-align: left;
   }
-  .note-card {
-    padding: 14px 16px 12px;
+  .log {
+    --gutter: 42px;
+    --gap: 18px;
+  }
+  .ld-num {
+    font-size: 28px;
+  }
+  .log-time {
+    font-size: 11.5px;
+  }
+  .backlinks a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 }
