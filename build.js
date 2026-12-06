@@ -24,9 +24,6 @@ const PR_CACHE = ".cache/prs.json"; // local cache so `pnpm dev` doesn't hit the
 const PR_CACHE_TTL_MS = 30 * 60 * 1000;
 // Notes: short Substack-style posts, one Markdown file each in notes/.
 const NOTES_DIR = "notes";
-// Tags for notes, in colour order. `tag:` in a note's front matter picks one;
-// any other tag works too and gets the last colour.
-const NOTE_TAGS = ["Thoughts", "Building", "Reading", "Found", "Random"];
 
 // Comments and reactions via giscus (GitHub Discussions). Comments stay off
 // until categoryId is filled in; see docs/comments.md. Threads are keyed by
@@ -464,37 +461,28 @@ function noteHref(note, base) {
   return `${base}/notes/${note.slug}.html`;
 }
 
-function tagClass(tag) {
-  const i = NOTE_TAGS.findIndex((t) => t.toLowerCase() === String(tag).toLowerCase());
-  return `tag-${i < 0 ? 5 : Math.min(i, 4) + 1}`;
-}
-
 // The post a note links to (`post: tech/slug`), as a small card under the note
 function linkedPost(post, base) {
   return `<a class="log-linked" href="${postHref(post, base)}"${post.lang === "zh" ? ' lang="zh-Hant"' : ""}>
-              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>Linked post <span>${escapeHtml(post.category)} · ${post.minutes} min</span></span>
+              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>Linked post</span>
               <span class="ll-title">${escapeHtml(post.title)}</span>
               <span class="ll-excerpt">${escapeHtml(post.description)}</span>
             </a>`;
 }
 
-// One entry in the notes logbook: time in the margin, text on the page.
+// One note: time on the left, text on the right, optional linked post.
 // withDate: show the day in the margin too (when entries are not grouped by day).
 function noteEntry(note, base, { open = false, withDate = false } = {}) {
   const href = noteHref(note, base);
   const p = tpeParts(note.date);
   const body = note.html.replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
-  return `<article class="log-entry ${note.tag ? tagClass(note.tag) : "tag-none"}" id="${escapeHtml(note.slug)}" data-item data-tag="${escapeHtml(note.tag)}" data-lang="${note.lang}">
+  return `<article class="log-entry" id="${escapeHtml(note.slug)}">
           <a class="log-time" href="${href}" title="${escapeHtml(noteTime(note.date))}"><time datetime="${note.date.toISOString()}">${withDate ? `<span class="lt-day">${p.month.slice(0, 3)} ${p.day}</span>` : ""}${p.time}</time></a>
           <div class="log-main">
             <div class="log-body"${note.lang === "zh" ? ' lang="zh-Hant"' : ""}>
               ${body}
             </div>
             ${note.quote ? linkedPost(note.quote, base) : ""}
-            <footer class="log-foot">
-              ${note.tag ? `<span class="log-tag">${escapeHtml(note.tag)}</span>` : ""}
-              <a class="log-perma" href="${href}">#${note.number}</a>
-            </footer>
             ${commentsDrawer(`notes/${note.slug}`, open)}
           </div>
         </article>`;
@@ -748,12 +736,9 @@ if (fs.existsSync(NOTES_DIR)) {
     const html = renderMarkdown(body);
     const quote = attributes.post ? posts.find((p) => `${p.category}/${p.slug}` === String(attributes.post)) : null;
     if (attributes.post && !quote) console.warn(`Warning: note ${file} quotes unknown post "${attributes.post}"`);
-    const tag = attributes.tag ? String(attributes.tag).trim() : "";
-    notes.push({ slug, date, html, quote, tag, lang: detectLang(attributes.lang, html), plain: excerpt(html, 200) || "Note" });
+    notes.push({ slug, date, html, quote, lang: detectLang(attributes.lang, html), plain: excerpt(html, 200) || "Note" });
   }
-  // number oldest first (#1), show newest first
-  notes.sort((a, b) => a.date - b.date).forEach((n, i) => (n.number = i + 1));
-  notes.reverse();
+  notes.sort((a, b) => b.date - a.date); // newest first
   // backlinks: each post knows the notes that link to it
   for (const n of notes) if (n.quote) n.quote.notes.push(n);
 }
@@ -885,15 +870,6 @@ for (const note of notes) {
 }
 
 {
-  const used = NOTE_TAGS.filter((t) => notes.some((n) => n.tag.toLowerCase() === t.toLowerCase()));
-  const extra = [...new Set(notes.map((n) => n.tag).filter((t) => t && !NOTE_TAGS.some((k) => k.toLowerCase() === t.toLowerCase())))];
-  const tags = [...used, ...extra];
-  const chips = tags.length
-    ? `<div class="chips pills" data-filter-group="notes" role="toolbar" aria-label="Filter notes">
-          <button type="button" class="chip is-active" data-filter="" aria-pressed="true">All</button>
-          ${tags.map((t) => `<button type="button" class="chip ${tagClass(t)}" data-filter="${escapeHtml(t)}" aria-pressed="false">${escapeHtml(t)}</button>`).join("\n          ")}
-        </div>`
-    : "";
   sitemapPaths.push("notes.html");
   writePage("notes.html", {
     title: `Notes | ${SITE_NAME}`,
@@ -902,11 +878,9 @@ for (const note of notes) {
           <header class="page-intro">
             <h1 class="page-title">Notes</h1>
             <p class="page-desc">Short thoughts, links I found, and things in progress. Longer ones go to <a href="./blog.html">Writing</a>.</p>
-            ${notes.length ? `<div class="filters">${langSwitch("notes", notes)}${chips}</div>` : ""}
           </header>
-          <div class="log" data-filter-target="notes">
-            ${notes.length ? noteDays(notes, ".") : ""}
-            <p class="empty"${notes.length ? " hidden" : ""} ${EMPTY_ATTRS("notes")}>No notes yet.</p>
+          <div class="log">
+            ${notes.length ? noteDays(notes, ".") : `<p class="empty">No notes yet.</p>`}
           </div>
         </div>` + comments,
     base: ".",

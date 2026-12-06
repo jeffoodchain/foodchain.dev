@@ -1,7 +1,7 @@
 /* ==================================================================
    foodchain.dev
    A notebook you can browse: sidebar, a list of writing, and a
-   reading sheet on ruled paper with a margin line.
+   reading sheet on ruled paper.
    ================================================================== */
 
 /* ------------------------------------------------------------------ */
@@ -739,25 +739,13 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ */
-/* Reading sheet: ruled paper with a margin line                       */
+/* Reading sheet: ruled paper, justified text                         */
 /* ------------------------------------------------------------------ */
 
 .sheet {
   container-type: inline-size;
   position: relative;
   max-width: 980px;
-  padding-left: 34px;
-}
-
-/* the notebook margin line */
-.sheet::before {
-  content: "";
-  position: absolute;
-  top: 4px;
-  bottom: 0;
-  left: 0;
-  width: 2px;
-  background: var(--margin);
 }
 
 .card-page > .sheet {
@@ -878,6 +866,19 @@ kbd {
 
 .letter-body :where(p, ul, ol, dl) {
   margin: 0 0 var(--row);
+}
+
+/* Even left and right edges; English breaks long words with hyphens */
+.letter-body :where(p, li),
+.log-body :where(p, li) {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.letter-body .margin-note p {
+  text-align: left;
+  hyphens: manual;
 }
 
 .letter-body > :last-child {
@@ -1530,48 +1531,11 @@ kbd {
   text-underline-offset: 3px;
 }
 
-.chips.pills {
-  margin-top: 16px;
-}
-
-.chips.pills .chip[class*="tag-"]::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--tag);
-  vertical-align: 1px;
-}
-
-.chips.pills .chip.is-active::before {
-  background: var(--paper);
-}
-
-.tag-1 { --tag: var(--tag-1); }
-.tag-2 { --tag: var(--tag-2); }
-.tag-3 { --tag: var(--tag-3); }
-.tag-4 { --tag: var(--tag-4); }
-.tag-5 { --tag: var(--tag-5); }
-.tag-none { --tag: var(--faint); }
-
-/* Notes: a logbook. Days as headings, the time of each note in the
-   margin to the left of the red line, the note itself on the page. */
+/* Notes: grouped by day, the time of each note on the left. */
 .log {
   --gutter: 58px;
   --gap: 24px;
   position: relative;
-}
-
-.log::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--gutter) + var(--gap) / 2 - 1px);
-  width: 2px;
-  background: var(--margin);
 }
 
 .log-day + .log-day {
@@ -1757,12 +1721,6 @@ kbd {
   flex: none;
 }
 
-.ll-label span {
-  margin-left: auto;
-  font-weight: 400;
-  color: var(--muted);
-}
-
 .ll-title {
   font-family: var(--serif);
   font-size: 17px;
@@ -1776,50 +1734,11 @@ kbd {
   line-height: 1.5;
   color: var(--ink-2);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.log-foot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.log-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--tag);
-  font-weight: 500;
-}
-
-.log-tag::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tag);
-}
-
-.log-perma {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--faint);
-}
-
-.log-perma:hover {
-  color: var(--accent);
-}
-
-.log .empty {
-  padding-left: calc(var(--gutter) + var(--gap));
-}
 
 /* Home: the two latest notes, day in the margin */
 .log.compact .log-entry > * {
@@ -1878,19 +1797,10 @@ kbd {
   color: var(--ink-2);
 }
 
-.filters {
-  margin-top: 6px;
-}
-
-.filters .chips.pills {
-  margin-top: 8px;
-}
-
-/* Chinese: a little air between characters, even edges */
+/* Chinese: a little air between characters */
 .sheet:lang(zh) .letter-body,
 .log-body:lang(zh) {
   letter-spacing: 0.04em;
-  text-align: justify;
 }
 
 .sheet:lang(zh) .sheet-title,
@@ -2084,9 +1994,6 @@ kbd {
   :root {
     --fs-body: 18px;
     --row: 30px;
-  }
-  .sheet {
-    padding-left: 18px;
   }
   .sheet-title,
   .page-title {
