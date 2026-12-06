@@ -16,15 +16,25 @@ const SITE_NAME = "foodchain";
 const SITE_URL = "https://foodchain.dev";
 const SITE_DESCRIPTION =
   "Jeff Chung's personal blog: notes about tech, thoughts about life, and what I love.";
-const RECENT_ON_HOME = 8;
-const RELATED_COUNT = 3;
-const PAGE_SIZE = 20;
 
 // PR wall: public pull requests authored by this GitHub user.
 const GITHUB_USER = "jeffoodchain";
 const PR_SNAPSHOT = "prs.json"; // committed fallback, refreshed with `pnpm prs`
 const PR_CACHE = ".cache/prs.json"; // local cache so `pnpm dev` doesn't hit the API on every save
 const PR_CACHE_TTL_MS = 30 * 60 * 1000;
+// Notes: short Substack-style posts, one Markdown file each in notes/.
+const NOTES_DIR = "notes";
+
+// Comments and reactions via giscus (GitHub Discussions). Comments stay off
+// until categoryId is filled in; see docs/comments.md. Threads are keyed by
+// "posts/<topic>/<slug>" and "notes/<slug>", so they survive URL changes.
+const COMMENTS = {
+  repo: "jeffoodchain/foodchain.dev",
+  repoId: "R_kgDOQ1iKFw",
+  category: "Announcements",
+  categoryId: "",
+};
+
 // Only merged PRs to these organizations are shown, in this order.
 const PR_WALL_ORGS = [
   { owner: "flyteorg", name: "Flyte" },
@@ -174,22 +184,10 @@ function pad(n) {
   return String(n).padStart(2, "0");
 }
 
-// 09.06.26 (lists)
-function shortDate(date) {
-  if (!isValidDate(date)) return "";
-  return `${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}.${String(date.getUTCFullYear()).slice(-2)}`;
-}
-
 // "April 16, 2026" (home)
 function formatLong(date) {
   if (!isValidDate(date)) return "Undated";
   return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-}
-
-// 09.06.2026 (post header)
-function longDate(date) {
-  if (!isValidDate(date)) return "";
-  return `${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}.${date.getUTCFullYear()}`;
 }
 
 function isoDate(date) {
@@ -213,6 +211,23 @@ function excerpt(html, max = 160) {
   return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
+// Chinese or English. `lang: zh` / `lang: en` in front matter wins; otherwise
+// a post is Chinese when it has at least as many Han characters as English words.
+const LANGS = [
+  { key: "zh", label: "中文", html: "zh-Hant" },
+  { key: "en", label: "English", html: "en" },
+];
+function detectLang(attr, html) {
+  const a = String(attr || "").toLowerCase();
+  if (a.startsWith("zh")) return "zh";
+  if (a.startsWith("en")) return "en";
+  const text = html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ");
+  const han = (text.match(/[㐀-鿿豈-﫿]/g) || []).length;
+  const words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  return han > 0 && han >= words ? "zh" : "en";
+}
+const htmlLang = (lang) => (LANGS.find((l) => l.key === lang) || LANGS[1]).html;
+
 // Template substitution that does not interpret `$` sequences in values.
 function fill(template, values) {
   return template.replace(/\{\{(\w+)\}\}/g, (match, key) =>
@@ -220,19 +235,59 @@ function fill(template, values) {
   );
 }
 
-function renderPage({ title, description, content, base, ogType = "website", nav = "", path = "" }) {
+// ---------------------------------------------------------------------------
+// Page shell
+// ---------------------------------------------------------------------------
+const NAV = [
+  [
+    { key: "blog", label: "Writing", href: "blog.html" },
+    { key: "notes", label: "Notes", href: "notes.html" },
+  ],
+  [
+    { key: "prs", label: "PR Wall", href: "pr-wall.html" },
+    { key: "archive", label: "Archive", href: "archive.html" },
+    { key: "about", label: "About", href: "about.html" },
+    { key: "favourites", label: "Favourites", href: "favourites.html" },
+  ],
+];
+
+const NAV_COUNTS = {};
+
+// Writing has a sub-link per language: blog.html#zh, blog.html#en
+function navHtml(active, base) {
+  const sub = (i) =>
+    i.key === "blog"
+      ? `<ul class="nav-sub">${LANGS.map(
+          (l) =>
+            `<li><a href="${base}/blog.html#${l.key}" data-lang-link="${l.key}"${l.key === "zh" ? ' lang="zh-Hant"' : ""}><span>${l.label}</span><small>${NAV_COUNTS[`blog-${l.key}`] || 0}</small></a></li>`
+        ).join("")}</ul>`
+      : "";
+  return NAV.map(
+    (group) =>
+      `<ul>${group
+        .map(
+          (i) =>
+            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${i.label}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a>${sub(i)}</li>`
+        )
+        .join("")}</ul>`
+  ).join("\n          ");
+}
+
+// layout "read": sidebar + a reading page (posts); "single": sidebar + one card.
+function renderPage({ title, description, content, base, layout = "single", ogType = "website", nav = "", path = "", back = "", barTitle = "", lang = "en" }) {
   return fill(baseTemplate, {
+    htmlLang: htmlLang(lang),
     title: escapeHtml(title),
     description: escapeHtml(description || SITE_DESCRIPTION),
     ogType,
     content,
     base,
     canonical: `${SITE_URL}/${path}`,
+    layout,
+    nav: navHtml(nav, base),
+    back: back ? `<a class="bar-back" href="${base}/${back}" aria-label="Back to the list">&lsaquo;</a>` : "",
+    barTitle: escapeHtml(barTitle || "foodchain.dev"),
     year: String(new Date().getUTCFullYear()),
-    navHome: nav === "home" ? "active" : "",
-    navPrs: nav === "prs" ? "active" : "",
-    navBlog: nav === "blog" ? "active" : "",
-    navAbout: nav === "about" ? "active" : "",
   });
 }
 
@@ -254,114 +309,230 @@ function copyDir(src, dest) {
   }
 }
 
+// A sheet of ruled paper: optional meta line, title over a double rule, body.
+function sheet({ meta = "", title, body, after = "", cls = "", toc = "", lang = "" }) {
+  return `<article class="sheet ${cls}"${lang ? ` lang="${htmlLang(lang)}"` : ""}>
+          <header class="sheet-head">
+            ${meta ? `<p class="sheet-meta">${meta}</p>` : ""}
+            <h1 class="sheet-title">${title}</h1>
+          </header>
+          ${toc}
+          <div class="letter-body">
+            ${body}
+          </div>
+          ${after}
+        </article>`;
+}
+
+// "Contents" for posts with three or more section headings
+function tocBlock(html) {
+  const heads = [...html.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)].map((m) => ({
+    level: Number(m[1]),
+    id: m[2],
+    text: m[3].replace(/<[^>]+>/g, "").trim(),
+  }));
+  if (heads.length < 3) return "";
+  return `<details class="toc">
+            <summary>Contents <span>${heads.length} sections</span></summary>
+            <ol>
+              ${heads.map((h) => `<li class="lv${h.level}"><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`).join("\n              ")}
+            </ol>
+          </details>`;
+}
+
 function postHref(post, base) {
   return `${base}/posts/${post.category}/${post.slug}.html`;
 }
 
-// "2026 · 04", the date style of the writing list
-function ymDate(date) {
+// 2026/04/16 (list pane)
+function slashDate(date) {
   if (!isValidDate(date)) return "undated";
-  return `${date.getUTCFullYear()} · ${pad(date.getUTCMonth() + 1)}`;
+  return `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())}`;
 }
 
-// One line in the writing list: "2026 · 04   Title   category"
-function writingRow(post, base, withCategory = true) {
-  return `<li><time class="ym" datetime="${isoDate(post.date)}">${ymDate(post.date)}</time><a href="${postHref(post, base)}">${escapeHtml(post.title)}</a>${withCategory ? `<span class="cat">${escapeHtml(post.category)}</span>` : "<span></span>"}</li>`;
+// 全部 / 中文 / English: a segmented switch that filters on data-lang.
+// The choice is shared by the Writing list and Notes (and blog.html#zh picks it).
+function langSwitch(group, items) {
+  const count = (k) => items.filter((x) => !k || x.lang === k).length;
+  return `<div class="seg" data-filter-group="${group}" data-filter-attr="lang" role="toolbar" aria-label="Language">
+          <button type="button" class="chip is-active" data-filter="" aria-pressed="true" lang="zh-Hant">全部 <small>${count("")}</small></button>
+          ${LANGS.map((l) => `<button type="button" class="chip" data-filter="${l.key}" aria-pressed="false"${l.key === "zh" ? ' lang="zh-Hant"' : ""}>${l.label} <small>${count(l.key)}</small></button>`).join("\n          ")}
+        </div>`;
 }
 
-function relatedBlock(post, all, base) {
-  const same = all.filter((p) => p !== post && p.category === post.category);
-  const others = all.filter((p) => p !== post && p.category !== post.category);
-  const picks = [...same, ...others].slice(0, RELATED_COUNT);
-  if (picks.length === 0) return "";
-  const items = picks
-    .map(
-      (p) => `<a href="${postHref(p, base)}">
-        <time datetime="${isoDate(p.date)}">${longDate(p.date) || "undated"}</time>
-        <span class="title">${escapeHtml(p.title)}</span>
-      </a>`
-    )
-    .join("\n      ");
-  return `<nav class="related" aria-label="Related posts">
-    <p class="label-serif">More writing</p>
-    <div class="items">
-      ${items}
-    </div>
-  </nav>`;
-}
+// What an empty list says, per language filter
+const EMPTY_ATTRS = (noun) =>
+  `data-msg="No ${noun} match." data-msg-zh="還沒有中文的${noun === "posts" ? "文章" : "筆記"}。" data-msg-en="No ${noun} in English yet."`;
 
-// Row on a topic page: date, larger title, and the post's description.
-function categoryRow(post, base) {
-  return `<article class="post-row">
-  <div class="grid">
-    <div class="col-2"><time datetime="${isoDate(post.date)}">${shortDate(post.date) || "undated"}</time></div>
-    <div class="col-8">
-      <a href="${postHref(post, base)}"><h2>${escapeHtml(post.title)}</h2></a>
-      <p class="summary">${escapeHtml(post.description)}</p>
-    </div>
-  </div>
-</article>`;
-}
-
-function pageHref(n, base) {
-  return n === 1 ? `${base}/blog.html` : `${base}/blog/${n}.html`;
-}
-
-function pagination(current, total, base) {
-  if (total <= 1) return "";
-  const links = [];
-  const show = new Set([1, 2, 3, 4, 5, total, current - 1, current, current + 1]);
-  let last = 0;
-  for (let n = 1; n <= total; n++) {
-    if (!show.has(n)) continue;
-    if (n - last > 1) links.push('<span class="gap">...</span>');
-    links.push(
-      `<a href="${pageHref(n, base)}"${n === current ? ' class="current"' : ""}>${pad(n)}</a>`
-    );
-    last = n;
-  }
-  return `<nav class="pagination" aria-label="Pagination">
-  <span>Page ${current} of ${total}</span>
-  <div class="pages">${links.join("\n    ")}</div>
-</nav>`;
-}
-
-function archiveYears(all, base) {
+// The Writing page (and each topic page): title, search, language switch,
+// topic chips, and every post grouped by year.
+function writingIndex(list, base, { title = "Writing", desc = "", chips = true } = {}) {
+  const cats = [...new Set(list.map((p) => p.category))].sort();
+  const chipHtml =
+    chips && cats.length > 1
+      ? `<div class="chips" data-filter-group="writing" role="toolbar" aria-label="Filter by topic">
+          <button type="button" class="chip is-active" data-filter="" aria-pressed="true">All</button>
+          ${cats.map((c) => `<button type="button" class="chip" data-filter="${escapeHtml(c)}" aria-pressed="false">${escapeHtml(c)}</button>`).join("\n          ")}
+        </div>`
+      : "";
   const byYear = new Map();
-  for (const p of all) {
-    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : "undated";
+  for (const p of list) {
+    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : "Undated";
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y).push(p);
   }
-  let html = "";
-  for (const [year, list] of byYear) {
-    const items = list
-      .map(
-        (p) => `<li>
-          <time datetime="${isoDate(p.date)}">${shortDate(p.date) || "—"}</time>
-          <a href="${postHref(p, base)}">${escapeHtml(p.title)}</a>
-        </li>`
-      )
-      .join("\n        ");
-    html += `<section class="archive-year">
-    <div class="grid">
-      <div class="col-2">
-        <h2>${year}</h2>
-        <p class="n">${list.length} ${list.length === 1 ? "post" : "posts"}</p>
-      </div>
-      <div class="col-10">
-        <ul>
-        ${items}
-        </ul>
-      </div>
-    </div>
-  </section>\n`;
-  }
-  return html;
+  const groups = [...byYear]
+    .map(([y, ps]) => {
+      const items = ps
+        .map((p) => {
+          const ym = isValidDate(p.date) ? `${p.date.getUTCFullYear()} · ${pad(p.date.getUTCMonth() + 1)}` : "undated";
+          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-meta"><time datetime="${isoDate(p.date)}">${ym}</time><span>${escapeHtml(p.category)}</span><span>${p.minutes} min</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中</span>' : ""}</span></a></li>`;
+        })
+        .join("\n            ");
+      return `<section class="year-group"><h3>${y}</h3><ul>
+            ${items}
+          </ul></section>`;
+    })
+    .join("\n          ");
+  return `<div class="card-page writing">
+        <header class="page-intro">
+          <div class="list-title-row"><h1 class="page-title">${escapeHtml(title)}</h1><span class="count">${list.length} ${list.length === 1 ? "post" : "posts"}</span></div>
+          ${desc ? `<p class="page-desc">${desc}</p>` : ""}
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input type="search" id="list-search" placeholder="Search ${escapeHtml(title.toLowerCase())}" autocomplete="off" aria-label="Search posts" />
+            <kbd>/</kbd>
+          </label>
+          ${langSwitch("writing", list)}
+          ${chipHtml}
+        </header>
+        <div class="list-groups" data-filter-target="writing" data-search="list-search">
+          ${groups}
+          <p class="list-empty" hidden ${EMPTY_ATTRS("posts")}>No posts match.</p>
+        </div>
+      </div>`;
 }
 
 // ---------------------------------------------------------------------------
-// PR wall data
+// Comments (giscus): config element on the page, thread hosts per post/note
+// ---------------------------------------------------------------------------
+function giscusConfig() {
+  if (!COMMENTS.categoryId) return "";
+  const a = (v) => escapeHtml(v);
+  return `<div id="giscus-config" hidden data-repo="${a(COMMENTS.repo)}" data-repo-id="${a(COMMENTS.repoId)}" data-category="${a(COMMENTS.category)}" data-category-id="${a(COMMENTS.categoryId)}"></div>`;
+}
+
+function postComments(term) {
+  if (!COMMENTS.categoryId) return "";
+  return `<section class="comments" id="comments">
+            <h2 class="after-heading">Comments</h2>
+            <div class="giscus-host" data-term="${escapeHtml(term)}" data-autoload></div>
+          </section>`;
+}
+
+function commentsDrawer(term, open) {
+  if (!COMMENTS.categoryId) return "";
+  return `<details class="comments-drawer" id="comments"${open ? " open" : ""}>
+            <summary><span>Comments</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
+            <div class="giscus-host" data-term="${escapeHtml(term)}"></div>
+          </details>`;
+}
+
+// ---------------------------------------------------------------------------
+// Notes
+// ---------------------------------------------------------------------------
+const TPE = "Asia/Taipei";
+function tpeParts(date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: TPE, year: "numeric", month: "long", day: "numeric", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+  return { ...parts, key: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+function noteTime(date) {
+  const p = tpeParts(date);
+  return `${p.month.slice(0, 3)} ${p.day}, ${p.year} ${p.time}`;
+}
+
+function noteHref(note, base) {
+  return `${base}/notes/${note.slug}.html`;
+}
+
+// The post a note links to (`post: tech/slug`), as a small card under the note
+function linkedPost(post, base) {
+  return `<a class="log-linked" href="${postHref(post, base)}"${post.lang === "zh" ? ' lang="zh-Hant"' : ""}>
+              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>Linked post</span>
+              <span class="ll-title">${escapeHtml(post.title)}</span>
+              <span class="ll-excerpt">${escapeHtml(post.description)}</span>
+            </a>`;
+}
+
+// One note: time on the left, text on the right, optional linked post.
+// withDate: show the day in the margin too (when entries are not grouped by day).
+function noteEntry(note, base, { open = false, withDate = false } = {}) {
+  const href = noteHref(note, base);
+  const p = tpeParts(note.date);
+  const body = note.html.replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
+  return `<article class="log-entry" id="${escapeHtml(note.slug)}">
+          <a class="log-time" href="${href}" title="${escapeHtml(noteTime(note.date))}"><time datetime="${note.date.toISOString()}">${withDate ? `<span class="lt-day">${p.month.slice(0, 3)} ${p.day}</span>` : ""}${p.time}</time></a>
+          <div class="log-main">
+            <div class="log-body"${note.lang === "zh" ? ' lang="zh-Hant"' : ""}>
+              ${body}
+            </div>
+            ${note.quote ? linkedPost(note.quote, base) : ""}
+            ${commentsDrawer(`notes/${note.slug}`, open)}
+          </div>
+        </article>`;
+}
+
+// Notes grouped by day (Taipei time), newest first
+function noteDays(list, base, opts = {}) {
+  const days = new Map();
+  for (const n of list) {
+    const p = tpeParts(n.date);
+    if (!days.has(p.key)) days.set(p.key, { p, notes: [] });
+    days.get(p.key).notes.push(n);
+  }
+  return [...days.values()]
+    .map(
+      ({ p, notes }) => `<section class="log-day">
+          <h2 class="log-date"><span class="ld-num">${p.day}</span><span class="ld-rest"><span>${p.month} ${p.year}</span><small>${p.weekday}</small></span></h2>
+          ${notes.map((n) => noteEntry(n, base, opts)).join("\n          ")}
+        </section>`
+    )
+    .join("\n        ");
+}
+
+function notesFeed(notes) {
+  const items = notes
+    .slice(0, 30)
+    .map(
+      (n) => `    <item>
+      <title>${escapeHtml(n.plain.slice(0, 80))}</title>
+      <link>${SITE_URL}/notes/${n.slug}.html</link>
+      <guid>${SITE_URL}/notes/${n.slug}.html</guid>
+      <pubDate>${n.date.toUTCString()}</pubDate>
+      <description>${escapeHtml(n.html)}</description>
+    </item>`
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>${SITE_NAME} notes</title>
+    <link>${SITE_URL}/notes.html</link>
+    <description>Short notes from Jeff Chung</description>
+    <language>en</language>
+${items}
+  </channel>
+</rss>
+`;
+}
+
+// ---------------------------------------------------------------------------
+// PR wall
 // ---------------------------------------------------------------------------
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -507,13 +678,9 @@ ${items}
 fs.mkdirSync(DIST_DIR, { recursive: true });
 
 const baseTemplate = fs.readFileSync(`${TEMPLATE_DIR}/base.html`, "utf-8");
-const postTemplate = fs.readFileSync(`${TEMPLATE_DIR}/post.html`, "utf-8");
-const indexTemplate = fs.readFileSync(`${TEMPLATE_DIR}/index.html`, "utf-8");
-const blogTemplate = fs.readFileSync(`${TEMPLATE_DIR}/blog.html`, "utf-8");
-const archiveTemplate = fs.readFileSync(`${TEMPLATE_DIR}/archive.html`, "utf-8");
-const categoryTemplate = fs.readFileSync(`${TEMPLATE_DIR}/category.html`, "utf-8");
-const prWallTemplate = fs.readFileSync(`${TEMPLATE_DIR}/pr-wall.html`, "utf-8");
+const readFragment = (name) => fs.readFileSync(`${TEMPLATE_DIR}/${name}`, "utf-8");
 const sitemapPaths = [];
+const comments = giscusConfig();
 
 // Collect posts
 const posts = [];
@@ -541,6 +708,8 @@ for (const category of categoryDirs) {
       html,
       description: attributes.description || excerpt(html),
       minutes: readingMinutes(html),
+      lang: detectLang(attributes.lang, html),
+      notes: [],
     });
   }
 }
@@ -552,110 +721,194 @@ posts.sort((a, b) => {
   return bv - av;
 });
 
-// Post pages
+// Notes
+const notes = [];
+if (fs.existsSync(NOTES_DIR)) {
+  for (const file of fs.readdirSync(NOTES_DIR).filter((f) => f.endsWith(".md") && !/^readme/i.test(f))) {
+    const { attributes, body } = fm(fs.readFileSync(path.join(NOTES_DIR, file), "utf-8"));
+    const slug = file.replace(/\.md$/, "");
+    const date = new Date(attributes.date || slug.replace(/^(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2}).*/, "$1T$2:$3:00+08:00"));
+    if (!isValidDate(date)) {
+      console.warn(`Warning: note ${file} has no valid date; skipped`);
+      continue;
+    }
+    const html = renderMarkdown(body);
+    const quote = attributes.post ? posts.find((p) => `${p.category}/${p.slug}` === String(attributes.post)) : null;
+    if (attributes.post && !quote) console.warn(`Warning: note ${file} quotes unknown post "${attributes.post}"`);
+    notes.push({ slug, date, html, quote, lang: detectLang(attributes.lang, html), plain: excerpt(html, 200) || "Note" });
+  }
+  notes.sort((a, b) => b.date - a.date); // newest first
+  // backlinks: each post knows the notes that link to it
+  for (const n of notes) if (n.quote) n.quote.notes.push(n);
+}
+
+// Sidebar counts
+NAV_COUNTS.blog = posts.length;
+NAV_COUNTS.notes = notes.length;
+for (const l of LANGS) NAV_COUNTS[`blog-${l.key}`] = posts.filter((p) => p.lang === l.key).length;
+
+// Under a post: the notes that link to it
+function backlinks(post, base) {
+  if (!post.notes.length) return "";
+  return `<section class="backlinks">
+            <h2 class="after-heading">Notes that link here</h2>
+            <ul>
+              ${post.notes
+                .map(
+                  (n) => `<li><a href="${noteHref(n, base)}"><time datetime="${n.date.toISOString()}">${escapeHtml(noteTime(n.date))}</time><span${n.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(excerpt(n.html, 140))}</span></a></li>`
+                )
+                .join("\n              ")}
+            </ul>
+          </section>`;
+}
+
+// Older / newer post links under a post (also used by the j/k keys)
+function prevNext(post, base) {
+  const i = posts.indexOf(post);
+  const newer = posts[i - 1];
+  const older = posts[i + 1];
+  if (!newer && !older) return "";
+  const link = (p, rel, label) =>
+    p
+      ? `<a class="pn-${rel}" rel="${rel}" href="${postHref(p, base)}"><span class="pn-label">${label}</span><span class="pn-title">${escapeHtml(p.title)}</span></a>`
+      : "<span></span>";
+  return `<nav class="prev-next" aria-label="More posts">
+            ${link(older, "prev", "&larr; Older")}
+            ${link(newer, "next", "Newer &rarr;")}
+          </nav>`;
+}
+
+// Post pages: list pane + reading sheet
 for (const post of posts) {
   const base = "../..";
-  const distDir = path.join(DIST_DIR, "posts", post.category);
-  fs.mkdirSync(distDir, { recursive: true });
-
-  const postHtml = fill(postTemplate, {
-    title: escapeHtml(post.title),
-    date: `${formatLong(post.date)} · ${post.minutes} min read`,
-    isoDate: isoDate(post.date),
-    category: escapeHtml(post.category),
-    content: post.html,
-    related: relatedBlock(post, posts, base),
-    base,
-  });
-
+  const key = `${post.category}/${post.slug}`;
+  const meta = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${escapeHtml(post.category)}</a><span>·</span><time datetime="${isoDate(post.date)}">${formatLong(post.date)}</time><span>·</span><span>${post.minutes} min read</span>`;
   const rel = `posts/${post.category}/${post.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
     title: `${post.title} | ${SITE_NAME}`,
     description: post.description,
-    content: postHtml,
+    content:
+      sheet({
+        meta,
+        title: escapeHtml(post.title),
+        toc: tocBlock(post.html),
+        body: post.html,
+        lang: post.lang,
+        after: prevNext(post, base) + backlinks(post, base) + postComments(`posts/${key}`),
+      }) + comments,
+    lang: post.lang,
+    layout: "read",
     base,
     ogType: "article",
     nav: "blog",
+    back: "blog.html",
+    barTitle: "Writing",
   });
 }
 
-// Blog index (paginated)
-const years = posts.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
-const firstYear = years.length ? Math.min(...years) : new Date().getUTCFullYear();
-const pageCount = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+// Writing index: every post, with search and filters
+sitemapPaths.push("blog.html");
+writePage("blog.html", {
+  title: `Writing | ${SITE_NAME}`,
+  description: "Notes about tech, thoughts about life, and things I am still figuring out.",
+  content: writingIndex(posts, ".", { desc: "Notes about tech, thoughts about life, and things I am still figuring out." }),
+  base: ".",
+  nav: "blog",
+  barTitle: "Writing",
+});
 
-for (let n = 1; n <= pageCount; n++) {
-  const base = n === 1 ? "." : "..";
-  const slice = posts.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
-  const rel = n === 1 ? "blog.html" : `blog/${n}.html`;
-  sitemapPaths.push(rel);
-  writePage(rel, {
-    title: n === 1 ? `Writing | ${SITE_NAME}` : `Writing, page ${n} | ${SITE_NAME}`,
-    description: "Notes about tech, thoughts about life, and things I am still figuring out.",
-    content: fill(blogTemplate, {
-      posts: slice.map((p) => writingRow(p, base)).join("\n    "),
-      pagination: pagination(n, pageCount, base),
-      postCount: String(posts.length),
-      firstYear: String(firstYear),
-      base,
-    }),
-    base,
-    nav: "blog",
-  });
-}
-
-// Topic (category) pages
+// Topic pages: the list narrowed to one topic
 const categories = [...new Set(posts.map((p) => p.category))].sort();
 for (const cat of categories) {
   const list = posts.filter((p) => p.category === cat);
   const ys = list.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
-  const span = ys.length
-    ? Math.min(...ys) === Math.max(...ys)
-      ? String(Math.min(...ys))
-      : `${Math.min(...ys)}–${Math.max(...ys)}`
-    : "";
-  const name = cat.charAt(0).toUpperCase() + cat.slice(1);
+  const span = ys.length ? (Math.min(...ys) === Math.max(...ys) ? `in ${ys[0]}` : `from ${Math.min(...ys)} to ${Math.max(...ys)}`) : "";
   const rel = `categories/${cat}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
-    title: `${name} | ${SITE_NAME}`,
-    description: `${list.length} ${list.length === 1 ? "article" : "articles"} about ${cat}.`,
-    content: fill(categoryTemplate, {
-      name: escapeHtml(name),
-      summary: `${list.length} ${list.length === 1 ? "article" : "articles"}${span ? ` spanning ${span}` : ""}`,
-      posts: list.map((p) => categoryRow(p, "..")).join("\n"),
-      base: "..",
+    title: `${cat} | ${SITE_NAME}`,
+    description: `${list.length} posts about ${cat}.`,
+    content: writingIndex(list, "..", {
+      title: cat,
+      chips: false,
+      desc: `Posts filed under ${escapeHtml(cat)}${span ? `, ${span}` : ""}. <a href="../blog.html">All writing</a>`,
     }),
     base: "..",
     nav: "blog",
+    back: "blog.html",
+    barTitle: cat,
   });
 }
 
-// Archive
-const yearSet = new Set(years);
-sitemapPaths.push("archive.html");
-writePage("archive.html", {
-  title: `Archive | ${SITE_NAME}`,
-  description: `Every post on ${SITE_NAME}, grouped by year.`,
-  content: fill(archiveTemplate, {
-    postCount: String(posts.length),
-    yearCount: String(yearSet.size || 1),
-    yearWord: yearSet.size === 1 ? "year" : "years",
-    topics: categories
-      .map(
-        (c) => `<li>
-            <a href="categories/${escapeHtml(c)}.html">${escapeHtml(c.charAt(0).toUpperCase() + c.slice(1))}</a>
-            <span>${posts.filter((p) => p.category === c).length} ${posts.filter((p) => p.category === c).length === 1 ? "post" : "posts"}</span>
-          </li>`
-      )
-      .join("\n          "),
-    years: archiveYears(posts, "."),
+for (const note of notes) {
+  const rel = `notes/${note.slug}.html`;
+  sitemapPaths.push(rel);
+  writePage(rel, {
+    title: `${note.plain.slice(0, 60)} | ${SITE_NAME} notes`,
+    description: note.plain,
+    content: `<div class="card-page">
+          <div class="log">
+            ${noteDays([note], "..", { open: true })}
+          </div>
+          <p class="back-link"><a href="../notes.html">&larr; All notes</a></p>
+        </div>` + comments,
+    base: "..",
+    ogType: "article",
+    lang: note.lang,
+    nav: "notes",
+    back: "notes.html",
+    barTitle: "Notes",
+  });
+}
+
+{
+  sitemapPaths.push("notes.html");
+  writePage("notes.html", {
+    title: `Notes | ${SITE_NAME}`,
+    description: "Short notes from Jeff Chung.",
+    content: `<div class="card-page">
+          <header class="page-intro">
+            <h1 class="page-title">Notes</h1>
+            <p class="page-desc">Short thoughts, links I found, and things in progress. Longer ones go to <a href="./blog.html">Writing</a>.</p>
+          </header>
+          <div class="log">
+            ${notes.length ? noteDays(notes, ".") : `<p class="empty">No notes yet.</p>`}
+          </div>
+        </div>` + comments,
     base: ".",
-  }),
-  base: ".",
-  nav: "blog",
-});
+    nav: "notes",
+    barTitle: "Notes",
+  });
+  fs.writeFileSync(`${DIST_DIR}/notes.xml`, notesFeed(notes));
+}
+
+// Archive: every post by year
+{
+  const byYear = new Map();
+  for (const p of posts) {
+    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : "Undated";
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y).push(p);
+  }
+  let body = `<p>${posts.length} posts and ${notes.length} notes so far.</p>`;
+  for (const [y, list] of byYear) {
+    body += `
+            <h3>${y}</h3>
+            <ul class="dated">
+              ${list.map((p) => `<li><time datetime="${isoDate(p.date)}">${isValidDate(p.date) ? `${pad(p.date.getUTCMonth() + 1)}/${pad(p.date.getUTCDate())}` : "--/--"}</time><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></li>`).join("\n              ")}
+            </ul>`;
+  }
+  sitemapPaths.push("archive.html");
+  writePage("archive.html", {
+    title: `Archive | ${SITE_NAME}`,
+    description: `Every post on ${SITE_NAME}, by year.`,
+    content: `<div class="card-page">${sheet({ title: "Archive", body })}</div>`,
+    base: ".",
+    nav: "archive",
+    barTitle: "Archive",
+  });
+}
 
 // PR wall: merged PRs to the organizations in PR_WALL_ORGS
 let prSummary = null;
@@ -670,26 +923,25 @@ let prSummary = null;
   })).filter((g) => g.prs.length);
   const total = groups.reduce((n, g) => n + g.prs.length, 0);
   console.log(`PR wall: ${total} merged pull requests to ${groups.map((g) => g.org.name).join(", ")} (${loaded.source})`);
-
   const names = groups.map((g) => g.org.name);
   const nameList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
-  prSummary = { total, nameList, groups: groups.map((g) => ({ owner: g.org.owner, name: g.org.name, count: g.prs.length })) };
+  prSummary = { total, groups: groups.map((g) => ({ owner: g.org.owner, name: g.org.name, count: g.prs.length })) };
 
+  const jump = groups
+    .map((g) => `<a href="#${escapeHtml(g.org.owner.toLowerCase())}">${escapeHtml(g.org.name)}</a> ${g.prs.length}`)
+    .join(" · ");
   sitemapPaths.push("pr-wall.html");
   writePage("pr-wall.html", {
     title: `PR Wall | ${SITE_NAME}`,
     description: `${total} merged pull requests to ${nameList}.`,
-    content: fill(prWallTemplate, {
-      summary: total ? `${total} merged pull requests to ${escapeHtml(nameList)}.` : "No merged pull requests to show yet.",
-      jump: groups
-        .map((g) => `<a class="text-link" href="#${escapeHtml(g.org.owner.toLowerCase())}">${escapeHtml(g.org.name)}</a> <span class="n">${g.prs.length}</span>`)
-        .join("\n        "),
-      sections: groups.map((g) => orgSection(g.org, g.prs)).join("\n\n  "),
-      githubUser: GITHUB_USER,
-      base: ".",
-    }),
+    content: `<div class="card-page">${sheet({
+      title: "PR Wall",
+      body: total ? `<p>${total} merged pull requests to ${escapeHtml(nameList)}.</p><p>${jump}</p>` : `<p>No merged pull requests to show yet.</p>`,
+      after: groups.map((g) => orgSection(g.org, g.prs)).join("\n"),
+    })}</div>`,
     base: ".",
     nav: "prs",
+    barTitle: "PR Wall",
   });
 }
 
@@ -697,63 +949,76 @@ let prSummary = null;
 sitemapPaths.unshift("");
 {
   const latest = posts[0];
-  const latestHtml = latest
-    ? `<section class="latest">
-    <h2 class="label-serif">Latest</h2>
-    <a class="title" href="${postHref(latest, ".")}">${escapeHtml(latest.title)}</a>
-    <p class="meta">${formatLong(latest.date)} · ${latest.minutes} min read · ${escapeHtml(latest.category)}</p>
-    <p class="excerpt">${escapeHtml(latest.description)}</p>
-    <a class="label-serif" href="${postHref(latest, ".")}">Keep reading &rarr;</a>
-  </section>`
-    : "";
-  const topics = [...new Set(posts.map((p) => p.category))]
-    .sort()
-    .map((c) => {
-      const n = posts.filter((p) => p.category === c).length;
-      return `<a class="text-link" href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a> <span class="ym">${n}</span>`;
-    })
-    .join("\n      ");
-  const openSource = prSummary && prSummary.total
-    ? `<section>
-    <h2 class="label-serif">Open source</h2>
-    <p class="excerpt" style="margin:0">${prSummary.total} merged pull requests to ${prSummary.groups
-      .map((g) => `<a class="text-link" href="pr-wall.html#${escapeHtml(g.owner.toLowerCase())}">${escapeHtml(g.name)}</a>`)
-      .join(", ")
-      .replace(/, ([^,]*)$/, " and $1")}.</p>
-    <a class="label-serif more" href="pr-wall.html">PR Wall &rarr;</a>
-  </section>`
-    : "";
-
+  const sections = [];
+  if (latest) {
+    sections.push(`<section class="home-sec">
+            <h2 class="label-serif">Latest</h2>
+            <a class="latest" href="${postHref(latest, ".")}">
+              <span class="latest-title">${escapeHtml(latest.title)}</span>
+              <span class="latest-meta">${escapeHtml(latest.category)} · ${formatLong(latest.date)} · ${latest.minutes} min read</span>
+              <span class="latest-excerpt">${escapeHtml(latest.description)}</span>
+            </a>
+          </section>`);
+  }
+  if (notes.length) {
+    sections.push(`<section class="home-sec">
+            <h2 class="label-serif">Notes</h2>
+            <div class="log compact">
+              ${notes.slice(0, 2).map((n) => noteEntry(n, ".", { withDate: true })).join("\n              ")}
+            </div>
+            <a class="more" href="notes.html">All notes &rarr;</a>
+          </section>`);
+  }
+  sections.push(`<section class="home-sec">
+            <h2 class="label-serif">Writing</h2>
+            <ul class="ym-list">
+              ${posts
+                .slice(latest ? 1 : 0, 7)
+                .map((p) => `<li><time datetime="${isoDate(p.date)}">${isValidDate(p.date) ? `${p.date.getUTCFullYear()} · ${pad(p.date.getUTCMonth() + 1)}` : "undated"}</time><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></li>`)
+                .join("\n              ")}
+            </ul>
+            <a class="more" href="blog.html">All writing &rarr;</a>
+          </section>`);
+  sections.push(`<section class="home-sec">
+            <h2 class="label-serif">Topics</h2>
+            <p class="topics">${categories.map((c) => `<a href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a> <span>${posts.filter((p) => p.category === c).length}</span>`).join("")}</p>
+          </section>`);
+  if (prSummary && prSummary.total) {
+    sections.push(`<section class="home-sec">
+            <h2 class="label-serif">Open source</h2>
+            <p class="oss">${prSummary.total} merged pull requests to ${prSummary.groups
+              .map((g) => `<a href="pr-wall.html#${escapeHtml(g.owner.toLowerCase())}">${escapeHtml(g.name)}</a>`)
+              .join(", ")
+              .replace(/, ([^,]*)$/, " and $1")}.</p>
+          </section>`);
+  }
   writePage("index.html", {
     title: `${SITE_NAME} | Jeff Chung`,
     description: SITE_DESCRIPTION,
-    content: fill(indexTemplate, {
-      latest: latestHtml,
-      recentPosts: posts
-        .slice(latest ? 1 : 0, RECENT_ON_HOME + 1)
-        .map((p) => writingRow(p, "."))
-        .join("\n      "),
-      topics,
-      openSource,
-      base: ".",
-    }),
+    content: `<div class="card-page home">
+          <header class="home-hello">
+            <h1>Jeff Chung</h1>
+            <div class="hello-body">${fill(readFragment("index.html"), { base: "." })}</div>
+          </header>
+          ${sections.join("\n          ")}
+        </div>`,
     base: ".",
     nav: "home",
+    barTitle: "foodchain.dev",
   });
 }
 
 // Static pages
-for (const page of ["about", "favourites"]) {
-  const file = `${TEMPLATE_DIR}/${page}.html`;
-  if (!fs.existsSync(file)) continue;
-  const label = page.charAt(0).toUpperCase() + page.slice(1);
+for (const [page, title] of [["about", "About"], ["favourites", "Favourites"]]) {
+  if (!fs.existsSync(`${TEMPLATE_DIR}/${page}.html`)) continue;
   sitemapPaths.push(`${page}.html`);
   writePage(`${page}.html`, {
-    title: `${label} | ${SITE_NAME}`,
+    title: `${title} | ${SITE_NAME}`,
     description: SITE_DESCRIPTION,
-    content: fill(fs.readFileSync(file, "utf-8"), { base: "." }),
+    content: `<div class="card-page">${sheet({ title, body: fill(readFragment(`${page}.html`), { base: "." }) })}</div>`,
     base: ".",
     nav: page,
+    barTitle: title,
   });
 }
 
@@ -763,18 +1028,14 @@ if (fs.existsSync("docs/writing-guide.md")) {
   writePage("guide.html", {
     title: `${attributes.title || "Writing guide"} | ${SITE_NAME}`,
     description: "Formatting examples for foodchain posts.",
-    content: `<article class="wrap">
-  <header class="page-head post-head">
-    <a class="label-serif back" href="./blog.html">&#8598; Writing</a>
-    <h1>${escapeHtml(attributes.title || "Writing guide")}</h1>
-  </header>
-  <div class="post-body grid"><div class="col-8"><div class="prose">${renderMarkdown(body)}</div></div></div>
-</article>`,
+    content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body: renderMarkdown(body) })}</div>`,
+    lang: detectLang(attributes.lang, renderMarkdown(body)),
     base: ".",
+    barTitle: "Guide",
   });
 }
 
-// Feed + static assets
+// Feeds + static assets
 fs.writeFileSync(`${DIST_DIR}/feed.xml`, rssFeed(posts));
 fs.writeFileSync(`${DIST_DIR}/sitemap.xml`, sitemap(sitemapPaths));
 fs.writeFileSync(`${DIST_DIR}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
@@ -782,6 +1043,6 @@ fs.copyFileSync("styles.css", `${DIST_DIR}/styles.css`);
 fs.copyFileSync("favicon.svg", `${DIST_DIR}/favicon.svg`);
 copyDir(path.join(POSTS_DIR, "img"), path.join(DIST_DIR, "posts", "img"));
 if (fs.existsSync("CNAME")) fs.copyFileSync("CNAME", `${DIST_DIR}/CNAME`);
-console.log("Built: feed.xml, sitemap.xml, robots.txt; copied styles.css, favicon.svg, posts/img, CNAME");
+console.log("Built: feed.xml, notes.xml, sitemap.xml, robots.txt; copied styles.css, favicon.svg, posts/img, CNAME");
 
 console.log("\nBuild complete!");

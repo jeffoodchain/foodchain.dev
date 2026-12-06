@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{htmlLang}}" data-palette="paper">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{{title}}</title>
     <meta name="description" content="{{description}}" />
-    <meta name="theme-color" content="#fffcf0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href="{{canonical}}" />
     <link rel="icon" type="image/svg+xml" href="{{base}}/favicon.svg" />
     <meta property="og:type" content="{{ogType}}" />
@@ -16,11 +16,23 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:creator" content="@jeffoodchain" />
     <link rel="alternate" type="application/rss+xml" title="foodchain" href="{{base}}/feed.xml" />
+    <link rel="alternate" type="application/rss+xml" title="foodchain notes" href="{{base}}/notes.xml" />
+    <script>
+      // Colour scheme before first paint: saved choice, else Night for dark systems.
+      (function () {
+        var p = null;
+        try { p = localStorage.getItem("palette"); } catch (e) {}
+        if (p !== "paper" && p !== "mist" && p !== "night") {
+          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "paper";
+        }
+        document.documentElement.setAttribute("data-palette", p);
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Chiron+Sung+HK:wght@400;700&family=JetBrains+Mono:wght@400&display=swap"
     />
     <link rel="stylesheet" href="{{base}}/styles.css" />
     <link
@@ -29,39 +41,259 @@
     />
   </head>
   <body>
-    <header class="site-header">
-      <nav class="nav wrap" aria-label="Main">
-        <a class="brand" href="{{base}}/">Jeff Chung</a>
-        <ul>
-          <li><a href="{{base}}/blog.html" class="{{navBlog}}">Writing</a></li>
-          <li><a href="{{base}}/pr-wall.html" class="{{navPrs}}">PR Wall</a></li>
-          <li><a href="{{base}}/about.html" class="{{navAbout}}">About</a></li>
-        </ul>
-      </nav>
-    </header>
+    <div id="shell" data-layout="{{layout}}">
+      <header id="bar">
+        <button type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        {{back}}
+        <span class="bar-title">{{barTitle}}</span>
+      </header>
 
-    <main>
-      {{content}}
-    </main>
+      <aside id="sidebar" aria-label="Site">
+        <a class="me" href="{{base}}/">
+          <span class="avatar" aria-hidden="true">JC</span>
+          <span class="me-text"><strong>Jeff Chung</strong><small>foodchain.dev</small></span>
+        </a>
+        <nav aria-label="Main">
+          {{nav}}
+        </nav>
+        <div class="sidebar-foot">
+          <div class="palette" role="group" aria-label="Colours">
+            <button type="button" data-set-palette="paper" title="Paper" aria-label="Paper colours"><span class="sw sw-paper"></span></button>
+            <button type="button" data-set-palette="mist" title="Mist" aria-label="Mist colours"><span class="sw sw-mist"></span></button>
+            <button type="button" data-set-palette="night" title="Night" aria-label="Night colours"><span class="sw sw-night"></span></button>
+          </div>
+          <a class="rss" href="{{base}}/feed.xml">RSS</a>
+        </div>
+      </aside>
+      <div id="scrim" hidden></div>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <p><span class="mark">foodchain</span><span class="year">{{year}}</span></p>
-        <div class="links">
-          <a href="{{base}}/archive.html">Archive</a>
+      <main id="detail">
+        <div class="content">
+          {{content}}
+        </div>
+        <footer class="site-foot">
+          <span>foodchain · {{year}}</span>
           <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
           <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
           <a href="{{base}}/feed.xml">RSS</a>
-        </div>
-      </div>
-    </footer>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+
+        // ---- colour schemes ----
+        function current() { return root.getAttribute("data-palette") || "paper"; }
+        function giscusTheme() { return current() === "night" ? "noborder_dark" : "noborder_light"; }
+        function syncPalette() {
+          document.querySelectorAll("[data-set-palette]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-set-palette") === current()));
+          });
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
+        }
+        document.querySelectorAll("[data-set-palette]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var next = b.getAttribute("data-set-palette");
+            root.setAttribute("data-palette", next);
+            try { localStorage.setItem("palette", next); } catch (e) {}
+            syncPalette();
+            var frame = document.querySelector("iframe.giscus-frame");
+            if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: giscusTheme() } } }, "https://giscus.app");
+          });
+        });
+        syncPalette();
+
+        // ---- navigation drawer on small screens ----
+        var menu = document.getElementById("menu-btn");
+        var sidebar = document.getElementById("sidebar");
+        var scrim = document.getElementById("scrim");
+        function setMenu(open) {
+          sidebar.classList.toggle("is-open", open);
+          scrim.hidden = !open;
+          menu.setAttribute("aria-expanded", String(open));
+        }
+        menu.addEventListener("click", function () { setMenu(!sidebar.classList.contains("is-open")); });
+        scrim.addEventListener("click", function () { setMenu(false); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+
+        // ---- filters: language switch, topic / tag chips, search ----
+        // Each [data-filter-target] is filtered by every group that names it;
+        // a group filters on data-<data-filter-attr> (default "tag").
+        // The language choice is shared across pages for this visit, and
+        // blog.html#zh / #en pick it from a link.
+        function hashLang() {
+          var h = location.hash.slice(1);
+          return h === "zh" || h === "en" ? h : null;
+        }
+        function savedLang() {
+          var v = hashLang();
+          if (v !== null) return v;
+          try { v = sessionStorage.getItem("lang"); } catch (e) {}
+          return v === "zh" || v === "en" ? v : "";
+        }
+        var filterSetters = [];
+        document.querySelectorAll("[data-filter-target]").forEach(function (target) {
+          var name = target.getAttribute("data-filter-target");
+          var groups = document.querySelectorAll('[data-filter-group="' + name + '"]');
+          var searchId = target.getAttribute("data-search");
+          var search = searchId ? document.getElementById(searchId) : null;
+          var state = {};
+          function apply() {
+            var q = search ? search.value.trim().toLowerCase() : "";
+            var shown = 0;
+            target.querySelectorAll("[data-item]").forEach(function (el) {
+              var ok = !q || (el.getAttribute("data-title") || el.textContent.toLowerCase()).indexOf(q) !== -1;
+              for (var attr in state) {
+                if (state[attr] && el.getAttribute("data-" + attr) !== state[attr]) ok = false;
+              }
+              el.hidden = !ok;
+              if (ok) shown++;
+            });
+            target.querySelectorAll(".year-group, .log-day").forEach(function (g) {
+              g.hidden = !g.querySelector("[data-item]:not([hidden])");
+            });
+            var empty = target.querySelector("[data-msg]");
+            if (empty && target.querySelector("[data-item]")) {
+              var only = state.lang && !q && !state.tag;
+              empty.textContent = empty.getAttribute(only ? "data-msg-" + state.lang : "data-msg");
+              empty.hidden = shown > 0;
+            }
+          }
+          function select(group, value) {
+            var attr = group.getAttribute("data-filter-attr") || "tag";
+            group.querySelectorAll(".chip").forEach(function (c) {
+              var on = c.getAttribute("data-filter") === value;
+              c.classList.toggle("is-active", on);
+              c.setAttribute("aria-pressed", String(on));
+            });
+            state[attr] = value;
+          }
+          groups.forEach(function (group) {
+            group.addEventListener("click", function (e) {
+              var chip = e.target.closest(".chip");
+              if (!chip) return;
+              var value = chip.getAttribute("data-filter");
+              select(group, value);
+              if (group.getAttribute("data-filter-attr") === "lang") {
+                try { sessionStorage.setItem("lang", value); } catch (err) {}
+                if (hashLang() !== null) history.replaceState(null, "", location.pathname + location.search);
+                markLangLinks(value);
+              }
+              apply();
+            });
+          });
+          function setLang(value) {
+            groups.forEach(function (g) { if (g.getAttribute("data-filter-attr") === "lang") select(g, value); });
+            apply();
+          }
+          filterSetters.push(setLang);
+          setLang(savedLang());
+          if (search) search.addEventListener("input", apply);
+        });
+        // sidebar: highlight 中文 / English while that language is picked
+        function markLangLinks(value) {
+          document.querySelectorAll("[data-lang-link]").forEach(function (a) {
+            a.classList.toggle("is-on", filterSetters.length > 0 && a.getAttribute("data-lang-link") === value);
+          });
+        }
+        markLangLinks(savedLang());
+        window.addEventListener("hashchange", function () {
+          var v = hashLang();
+          if (v === null) return;
+          try { sessionStorage.setItem("lang", v); } catch (e) {}
+          filterSetters.forEach(function (f) { f(v); });
+          markLangLinks(v);
+          setMenu(false);
+        });
+
+        // ---- keys: "/" search, j / k older / newer post ----
+        document.addEventListener("keydown", function (e) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          var t = e.target;
+          if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) {
+            if (e.key === "Escape") t.blur();
+            return;
+          }
+          var search = document.getElementById("list-search");
+          if (e.key === "/" && search && search.offsetParent) { e.preventDefault(); search.focus(); return; }
+          var rel = e.key === "j" ? "prev" : e.key === "k" ? "next" : null;
+          if (rel) {
+            var a = document.querySelector('.prev-next a[rel="' + rel + '"]');
+            if (a) location.href = a.href;
+          }
+        });
+
+        // ---- keep text on the ruled lines below images, code, quotes ----
+        var FIT = ".letter-body > *, .letter-body > p > .katex-display";
+        function fitAll() {
+          document.querySelectorAll(FIT).forEach(function (el) {
+            if (el.tagName === "HR") return;
+            var body = el.closest(".letter-body");
+            var row = parseFloat(getComputedStyle(body).lineHeight) || 40;
+            el.style.setProperty("--fit", "0px");
+            var h = el.getBoundingClientRect().height;
+            el.style.setProperty("--fit", ((row - (h % row)) % row).toFixed(2) + "px");
+          });
+        }
+        // photos load lazily and diagrams render late: re-align when they change size
+        if (window.ResizeObserver) {
+          var queued = false;
+          var ro = new ResizeObserver(function () {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(function () { queued = false; fitAll(); });
+          });
+          document.querySelectorAll(".letter-body > figure, .letter-body > pre, .letter-body > .table-wrap, .letter-body .katex-display, .letter-body pre.mermaid").forEach(function (el) { ro.observe(el); });
+        }
+        window.addEventListener("load", fitAll);
+        window.addEventListener("resize", fitAll);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+        fitAll();
+
+        // ---- comments (giscus): one thread per post or note ----
+        function loadComments(host) {
+          var cfg = document.getElementById("giscus-config");
+          if (!cfg || host.querySelector("iframe, script")) return;
+          document.querySelectorAll(".giscus-host").forEach(function (h) {
+            if (h !== host) h.innerHTML = "";
+          });
+          var d = cfg.dataset;
+          var holder = document.createElement("div");
+          holder.className = "giscus";
+          host.appendChild(holder);
+          var s = document.createElement("script");
+          s.src = "https://giscus.app/client.js";
+          s.async = true;
+          s.crossOrigin = "anonymous";
+          [["repo", d.repo], ["repo-id", d.repoId], ["category", d.category], ["category-id", d.categoryId],
+           ["mapping", "specific"], ["term", host.getAttribute("data-term")], ["strict", "1"],
+           ["reactions-enabled", "1"], ["emit-metadata", "0"], ["input-position", "top"],
+           ["lang", (root.getAttribute("lang") || "").indexOf("zh") === 0 ? "zh-TW" : "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
+            .forEach(function (kv) { s.setAttribute("data-" + kv[0], kv[1]); });
+          host.appendChild(s);
+        }
+        document.querySelectorAll("details.comments-drawer").forEach(function (det) {
+          det.addEventListener("toggle", function () {
+            if (!det.open) return;
+            document.querySelectorAll("details.comments-drawer[open]").forEach(function (o) { if (o !== det) o.open = false; });
+            loadComments(det.querySelector(".giscus-host"));
+          });
+          if (det.open) loadComments(det.querySelector(".giscus-host"));
+        });
+        document.querySelectorAll(".giscus-host[data-autoload]").forEach(loadComments);
+      })();
+    </script>
     <script type="module">
       if (document.querySelector("pre.mermaid")) {
-        const { default: mermaid } = await import(
-          "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
-        );
-        mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+        const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+        const night = document.documentElement.getAttribute("data-palette") === "night";
+        mermaid.initialize({ startOnLoad: true, theme: night ? "dark" : "neutral" });
       }
     </script>
   </body>
