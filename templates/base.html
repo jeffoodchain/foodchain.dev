@@ -41,7 +41,7 @@
     />
   </head>
   <body>
-    <div id="shell" data-layout="{{layout}}" data-primary="{{primary}}">
+    <div id="shell" data-layout="{{layout}}">
       <header id="bar">
         <button type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -68,8 +68,6 @@
         </div>
       </aside>
       <div id="scrim" hidden></div>
-
-      {{list}}
 
       <main id="detail">
         <div class="content">
@@ -230,10 +228,6 @@
             if (a) location.href = a.href;
           }
         });
-
-        // keep the open post visible in the list
-        var active = document.querySelector("#list .is-active");
-        if (active && window.matchMedia("(min-width: 900px)").matches) active.scrollIntoView({ block: "center" });
 
         // ---- keep text on the ruled lines below images, code, quotes ----
         var FIT = ".letter-body > *, .letter-body > p > .katex-display";

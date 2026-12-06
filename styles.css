@@ -89,7 +89,6 @@
   --row: 32px;
   --measure: 36rem;
   --sidebar-w: 220px;
-  --list-w: 320px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -340,11 +339,6 @@ kbd {
   color: var(--accent);
 }
 
-#list {
-  border-right: 1px solid var(--rule);
-  background: var(--paper);
-}
-
 #detail {
   background: var(--paper);
 }
@@ -396,11 +390,7 @@ kbd {
     height: 100vh;
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   }
-  #shell[data-layout="list"] {
-    grid-template-columns: var(--sidebar-w) var(--list-w) minmax(0, 1fr);
-  }
   #sidebar,
-  #list,
   #detail {
     height: 100vh;
     overflow-y: auto;
@@ -408,13 +398,12 @@ kbd {
     scrollbar-color: transparent transparent;
   }
   #sidebar:hover,
-  #list:hover,
   #detail:hover {
     scrollbar-color: var(--faint) transparent;
   }
 }
 
-/* Tablet: sidebar becomes a drawer, list + reading pane stay */
+/* Tablet: sidebar becomes a drawer */
 @media (min-width: 900px) and (max-width: 1179.98px) {
   html,
   body {
@@ -427,13 +416,6 @@ kbd {
     grid-template-rows: 52px minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
   }
-  #shell[data-layout="list"] {
-    grid-template-columns: var(--list-w) minmax(0, 1fr);
-  }
-  #bar {
-    grid-column: 1 / -1;
-  }
-  #list,
   #detail {
     overflow-y: auto;
   }
@@ -505,17 +487,8 @@ kbd {
   }
 }
 
-/* Phone: one pane at a time */
+/* Phone */
 @media (max-width: 899.98px) {
-  #shell[data-layout="list"][data-primary="list"] #detail {
-    display: none;
-  }
-  #shell[data-layout="list"][data-primary="detail"] #list {
-    display: none;
-  }
-  #list {
-    border-right: 0;
-  }
   .content {
     padding: 26px 18px 8px;
   }
@@ -528,31 +501,14 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ */
-/* List pane                                                           */
+/* Writing page: search, filters and every post                        */
 /* ------------------------------------------------------------------ */
-
-.list-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 24px 18px 12px;
-  border-bottom: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  backdrop-filter: blur(8px);
-}
 
 .list-title-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-}
-
-.list-title-row h2 {
-  font-family: var(--serif);
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .list-title-row .count {
@@ -686,8 +642,13 @@ kbd {
   content: none;
 }
 
+.writing .page-intro {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
 .year-group h3 {
-  padding: 14px 18px 4px;
+  padding: 18px 0 4px;
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
@@ -697,8 +658,8 @@ kbd {
 
 .list-item {
   display: block;
-  margin: 1px 8px;
-  padding: 9px 10px;
+  margin: 1px -12px;
+  padding: 9px 12px;
   border-radius: 8px;
 }
 
@@ -706,15 +667,11 @@ kbd {
   background: var(--hover);
 }
 
-.list-item.is-active {
-  background: var(--selected);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
 .li-title {
   display: block;
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -734,7 +691,7 @@ kbd {
 }
 
 .list-empty {
-  padding: 18px;
+  padding: 18px 0;
   color: var(--muted);
 }
 
@@ -750,6 +707,17 @@ kbd {
 
 .card-page > .sheet {
   max-width: none;
+}
+
+/* Posts: the text column is centred on the page, margin notes to its right */
+#shell[data-layout="read"] .sheet {
+  max-width: calc(var(--measure) + 420px);
+  margin: 0 auto;
+}
+
+#shell[data-layout="read"] .sheet > * {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .sheet-head {
@@ -1127,7 +1095,7 @@ kbd {
 }
 
 /* On wide sheets, notes move into the right margin beside their paragraph */
-@container (min-width: 780px) {
+@container (min-width: 980px) {
   .letter-body .noted {
     position: relative;
     margin-bottom: var(--row);

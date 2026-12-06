@@ -273,9 +273,8 @@ function navHtml(active, base) {
   ).join("\n          ");
 }
 
-// layout "list": sidebar + list pane + reading pane; "single": sidebar + one card.
-// primary: which pane a phone shows ("list" or "detail").
-function renderPage({ title, description, content, base, list = "", primary = "detail", ogType = "website", nav = "", path = "", back = "", barTitle = "", lang = "en" }) {
+// layout "read": sidebar + a reading page (posts); "single": sidebar + one card.
+function renderPage({ title, description, content, base, layout = "single", ogType = "website", nav = "", path = "", back = "", barTitle = "", lang = "en" }) {
   return fill(baseTemplate, {
     htmlLang: htmlLang(lang),
     title: escapeHtml(title),
@@ -284,9 +283,7 @@ function renderPage({ title, description, content, base, list = "", primary = "d
     content,
     base,
     canonical: `${SITE_URL}/${path}`,
-    layout: list ? "list" : "single",
-    primary,
-    list: list ? `<section id="list" aria-label="Posts">\n        ${list}\n      </section>` : "",
+    layout,
     nav: navHtml(nav, base),
     back: back ? `<a class="bar-back" href="${base}/${back}" aria-label="Back to the list">&lsaquo;</a>` : "",
     barTitle: escapeHtml(barTitle || "foodchain.dev"),
@@ -367,8 +364,9 @@ function langSwitch(group, items) {
 const EMPTY_ATTRS = (noun) =>
   `data-msg="No ${noun} match." data-msg-zh="還沒有中文的${noun === "posts" ? "文章" : "筆記"}。" data-msg-en="No ${noun} in English yet."`;
 
-// The middle pane: title, count, language switch, topic chips, and every post.
-function writingList(list, base, { activeKey = "", title = "Writing", chips = true } = {}) {
+// The Writing page (and each topic page): title, search, language switch,
+// topic chips, and every post grouped by year.
+function writingIndex(list, base, { title = "Writing", desc = "", chips = true } = {}) {
   const cats = [...new Set(list.map((p) => p.category))].sort();
   const chipHtml =
     chips && cats.length > 1
@@ -387,10 +385,8 @@ function writingList(list, base, { activeKey = "", title = "Writing", chips = tr
     .map(([y, ps]) => {
       const items = ps
         .map((p) => {
-          const key = `${p.category}/${p.slug}`;
-          const on = key === activeKey;
           const ym = isValidDate(p.date) ? `${p.date.getUTCFullYear()} · ${pad(p.date.getUTCMonth() + 1)}` : "undated";
-          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item${on ? " is-active" : ""}" href="${postHref(p, base)}"${on ? ' aria-current="page"' : ""}><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-meta"><time datetime="${isoDate(p.date)}">${ym}</time><span>${escapeHtml(p.category)}</span><span>${p.minutes} min</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中</span>' : ""}</span></a></li>`;
+          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-meta"><time datetime="${isoDate(p.date)}">${ym}</time><span>${escapeHtml(p.category)}</span><span>${p.minutes} min</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中</span>' : ""}</span></a></li>`;
         })
         .join("\n            ");
       return `<section class="year-group"><h3>${y}</h3><ul>
@@ -398,8 +394,10 @@ function writingList(list, base, { activeKey = "", title = "Writing", chips = tr
           </ul></section>`;
     })
     .join("\n          ");
-  return `<div class="list-head">
-          <div class="list-title-row"><h2>${escapeHtml(title)}</h2><span class="count">${list.length} ${list.length === 1 ? "post" : "posts"}</span></div>
+  return `<div class="card-page writing">
+        <header class="page-intro">
+          <div class="list-title-row"><h1 class="page-title">${escapeHtml(title)}</h1><span class="count">${list.length} ${list.length === 1 ? "post" : "posts"}</span></div>
+          ${desc ? `<p class="page-desc">${desc}</p>` : ""}
           <label class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <input type="search" id="list-search" placeholder="Search ${escapeHtml(title.toLowerCase())}" autocomplete="off" aria-label="Search posts" />
@@ -407,11 +405,12 @@ function writingList(list, base, { activeKey = "", title = "Writing", chips = tr
           </label>
           ${langSwitch("writing", list)}
           ${chipHtml}
-        </div>
+        </header>
         <div class="list-groups" data-filter-target="writing" data-search="list-search">
           ${groups}
           <p class="list-empty" hidden ${EMPTY_ATTRS("posts")}>No posts match.</p>
-        </div>`;
+        </div>
+      </div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -799,8 +798,7 @@ for (const post of posts) {
         after: prevNext(post, base) + backlinks(post, base) + postComments(`posts/${key}`),
       }) + comments,
     lang: post.lang,
-    list: writingList(posts, base, { activeKey: key }),
-    primary: "detail",
+    layout: "read",
     base,
     ogType: "article",
     nav: "blog",
@@ -809,14 +807,12 @@ for (const post of posts) {
   });
 }
 
-// Writing index: list pane + intro sheet; phones show the list
+// Writing index: every post, with search and filters
 sitemapPaths.push("blog.html");
 writePage("blog.html", {
   title: `Writing | ${SITE_NAME}`,
   description: "Notes about tech, thoughts about life, and things I am still figuring out.",
-  content: sheet({ title: "Writing", body: fill(readFragment("writing-intro.html"), { base: "." }) }),
-  list: writingList(posts, "."),
-  primary: "list",
+  content: writingIndex(posts, ".", { desc: "Notes about tech, thoughts about life, and things I am still figuring out." }),
   base: ".",
   nav: "blog",
   barTitle: "Writing",
@@ -833,14 +829,11 @@ for (const cat of categories) {
   writePage(rel, {
     title: `${cat} | ${SITE_NAME}`,
     description: `${list.length} posts about ${cat}.`,
-    content: sheet({
-      meta: "Topic",
-      title: escapeHtml(cat),
-      body: `<p>${list.length} ${list.length === 1 ? "post" : "posts"} filed under ${escapeHtml(cat)}${span ? `, ${span}` : ""}.</p>
-            <p><a href="../blog.html">All writing</a></p>`,
+    content: writingIndex(list, "..", {
+      title: cat,
+      chips: false,
+      desc: `Posts filed under ${escapeHtml(cat)}${span ? `, ${span}` : ""}. <a href="../blog.html">All writing</a>`,
     }),
-    list: writingList(list, "..", { title: cat, chips: false }),
-    primary: "list",
     base: "..",
     nav: "blog",
     back: "blog.html",
