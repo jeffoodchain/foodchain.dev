@@ -1,32 +1,16 @@
-<article class="wrap">
-  <header class="page-head post-head">
-    <a class="label-serif back" href="{{base}}/blog.html">&#8598; Writing</a>
-    <div class="grid">
-      <div class="col-8">
-        <h1>{{title}}</h1>
-        <div class="accent-bar"></div>
-      </div>
-      <div class="col-4 md-right">
-        <time datetime="{{isoDate}}">{{date}}</time>
-        <div class="tags md-end">
-          <a href="{{base}}/categories/{{category}}.html">{{category}}</a>
-        </div>
-      </div>
-    </div>
+<article class="wrap post">
+  <header class="post-head">
+    <h1>{{title}}</h1>
+    <p class="meta"><time datetime="{{isoDate}}">{{date}}</time> · {{minutes}} minute read</p>
   </header>
 
-  <div class="post-body grid">
-    <div class="col-8">
-      <div class="prose">
-        {{content}}
-      </div>
-    </div>
+  <div class="prose">
+    {{content}}
   </div>
 
-  {{related}}
+  <p class="filed">Filed under <a class="text-link" href="{{base}}/categories/{{category}}.html">{{category}}</a></p>
 
-  <footer class="post-footer">
-    <a href="{{base}}/blog.html">Back to Blog</a>
-    <a href="{{base}}/archive.html">Full Archive</a>
-  </footer>
+  {{comments}}
+
+  {{related}}
 </article>

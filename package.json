@@ -4,7 +4,8 @@
   "scripts": {
     "build": "node build.js",
     "dev": "node dev.js",
-    "prs": "node build.js --save-prs"
+    "prs": "node build.js --save-prs",
+    "note": "node scripts/new-note.js"
   },
   "dependencies": {
     "@traptitech/markdown-it-katex": "^3.6.0",

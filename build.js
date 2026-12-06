@@ -25,6 +25,20 @@ const GITHUB_USER = "jeffoodchain";
 const PR_SNAPSHOT = "prs.json"; // committed fallback, refreshed with `pnpm prs`
 const PR_CACHE = ".cache/prs.json"; // local cache so `pnpm dev` doesn't hit the API on every save
 const PR_CACHE_TTL_MS = 30 * 60 * 1000;
+// Notes: short Substack-style posts, one Markdown file each in notes/.
+const NOTES_DIR = "notes";
+const NOTES_ON_HOME = 3;
+const AUTHOR = { name: "Jeff Chung", initials: "JC", avatar: "https://github.com/jeffoodchain.png?size=80" };
+
+// Comments and reactions via giscus (GitHub Discussions). Comments stay off
+// until categoryId is filled in; see docs/comments.md.
+const COMMENTS = {
+  repo: "jeffoodchain/foodchain.dev",
+  repoId: "R_kgDOQ1iKFw",
+  category: "Announcements",
+  categoryId: "",
+};
+
 // Only merged PRs to these organizations are shown, in this order.
 const PR_WALL_ORGS = [
   { owner: "flyteorg", name: "Flyte" },
@@ -220,8 +234,11 @@ function fill(template, values) {
   );
 }
 
-function renderPage({ title, description, content, base, ogType = "website", nav = "", path = "" }) {
+function renderPage({ title, description, content, base, ogType = "website", nav = "", path = "", crumb = null }) {
   return fill(baseTemplate, {
+    crumb: crumb
+      ? `<span class="sep">/</span><a class="crumb" href="${base}/${crumb.href}">${escapeHtml(crumb.label)}</a>`
+      : "",
     title: escapeHtml(title),
     description: escapeHtml(description || SITE_DESCRIPTION),
     ogType,
@@ -232,6 +249,7 @@ function renderPage({ title, description, content, base, ogType = "website", nav
     navHome: nav === "home" ? "active" : "",
     navPrs: nav === "prs" ? "active" : "",
     navBlog: nav === "blog" ? "active" : "",
+    navNotes: nav === "notes" ? "active" : "",
     navAbout: nav === "about" ? "active" : "",
   });
 }
@@ -265,8 +283,8 @@ function ymDate(date) {
 }
 
 // One line in the writing list: "2026 · 04   Title   category"
-function writingRow(post, base, withCategory = true) {
-  return `<li><time class="ym" datetime="${isoDate(post.date)}">${ymDate(post.date)}</time><a href="${postHref(post, base)}">${escapeHtml(post.title)}</a>${withCategory ? `<span class="cat">${escapeHtml(post.category)}</span>` : "<span></span>"}</li>`;
+function writingRow(post, base, withCategory = false) {
+  return `<li><time class="ym" datetime="${isoDate(post.date)}">${ymDate(post.date)}</time><a href="${postHref(post, base)}">${escapeHtml(post.title)}</a>${withCategory ? `<span class="cat">${escapeHtml(post.category)}</span>` : ""}</li>`;
 }
 
 function relatedBlock(post, all, base) {
@@ -274,20 +292,88 @@ function relatedBlock(post, all, base) {
   const others = all.filter((p) => p !== post && p.category !== post.category);
   const picks = [...same, ...others].slice(0, RELATED_COUNT);
   if (picks.length === 0) return "";
-  const items = picks
-    .map(
-      (p) => `<a href="${postHref(p, base)}">
-        <time datetime="${isoDate(p.date)}">${longDate(p.date) || "undated"}</time>
-        <span class="title">${escapeHtml(p.title)}</span>
-      </a>`
-    )
-    .join("\n      ");
-  return `<nav class="related" aria-label="Related posts">
-    <p class="label-serif">More writing</p>
-    <div class="items">
-      ${items}
-    </div>
+  return `<nav class="related" aria-label="More writing">
+    <h2 class="label-serif">You might also enjoy</h2>
+    <ul class="ym-list">
+      ${picks.map((p) => writingRow(p, base)).join("\n      ")}
+    </ul>
   </nav>`;
+}
+
+// giscus comment thread for the current page (mapped by URL path)
+function commentsBlock() {
+  if (!COMMENTS.categoryId) return "";
+  const a = (v) => escapeHtml(v);
+  return `<section class="comments" id="comments">
+    <h2 class="label-serif">Comments</h2>
+    <div class="giscus-slot" data-repo="${a(COMMENTS.repo)}" data-repo-id="${a(COMMENTS.repoId)}" data-category="${a(COMMENTS.category)}" data-category-id="${a(COMMENTS.categoryId)}"></div>
+    <div class="giscus"></div>
+  </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// Notes
+// ---------------------------------------------------------------------------
+function shortDay(date) {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Taipei" });
+}
+
+function noteHref(note, base) {
+  return `${base}/notes/${note.slug}.html`;
+}
+
+function noteCard(note, base, { permalink = true } = {}) {
+  const href = noteHref(note, base);
+  const quoted = note.quote
+    ? `<a class="note-quote" href="${postHref(note.quote, base)}">
+        <span class="q-title">${escapeHtml(note.quote.title)}</span>
+        <span class="q-excerpt">${escapeHtml(note.quote.description)}</span>
+        <span class="q-meta">foodchain · ${note.quote.minutes} minute read</span>
+      </a>`
+    : "";
+  const when = `<time datetime="${note.date.toISOString()}" data-relative title="${escapeHtml(formatLong(note.date))}">${shortDay(note.date)}</time>`;
+  const body = note.html.replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
+  const actions = [
+    COMMENTS.categoryId ? `<a href="${href}#comments">Reply</a>` : "",
+    permalink ? `<a href="${href}">Open</a>` : "",
+  ].filter(Boolean);
+  return `<article class="note" id="${escapeHtml(note.slug)}">
+    <header class="note-head">
+      <span class="avatar" aria-hidden="true">${AUTHOR.initials}<img src="${AUTHOR.avatar}" alt="" loading="lazy" onerror="this.remove()"></span>
+      <span class="who">${escapeHtml(AUTHOR.name)}</span>
+      <span class="dot">·</span>
+      ${permalink ? `<a class="when" href="${href}">${when}</a>` : `<span class="when">${when}</span>`}
+    </header>
+    <div class="note-body prose">${body}</div>
+    ${quoted}
+    ${actions.length ? `<footer class="note-actions">${actions.join("")}</footer>` : ""}
+  </article>`;
+}
+
+function notesFeed(notes) {
+  const items = notes
+    .slice(0, 30)
+    .map(
+      (n) => `    <item>
+      <title>${escapeHtml(n.plain.slice(0, 80))}</title>
+      <link>${SITE_URL}/notes/${n.slug}.html</link>
+      <guid>${SITE_URL}/notes/${n.slug}.html</guid>
+      <pubDate>${n.date.toUTCString()}</pubDate>
+      <description>${escapeHtml(n.html)}</description>
+    </item>`
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>${SITE_NAME} notes</title>
+    <link>${SITE_URL}/notes.html</link>
+    <description>Short notes from Jeff Chung</description>
+    <language>en</language>
+${items}
+  </channel>
+</rss>
+`;
 }
 
 // Row on a topic page: date, larger title, and the post's description.
@@ -513,6 +599,8 @@ const blogTemplate = fs.readFileSync(`${TEMPLATE_DIR}/blog.html`, "utf-8");
 const archiveTemplate = fs.readFileSync(`${TEMPLATE_DIR}/archive.html`, "utf-8");
 const categoryTemplate = fs.readFileSync(`${TEMPLATE_DIR}/category.html`, "utf-8");
 const prWallTemplate = fs.readFileSync(`${TEMPLATE_DIR}/pr-wall.html`, "utf-8");
+const notesTemplate = fs.readFileSync(`${TEMPLATE_DIR}/notes.html`, "utf-8");
+const noteTemplate = fs.readFileSync(`${TEMPLATE_DIR}/note.html`, "utf-8");
 const sitemapPaths = [];
 
 // Collect posts
@@ -560,10 +648,12 @@ for (const post of posts) {
 
   const postHtml = fill(postTemplate, {
     title: escapeHtml(post.title),
-    date: `${formatLong(post.date)} · ${post.minutes} min read`,
+    date: formatLong(post.date),
+    minutes: String(post.minutes),
     isoDate: isoDate(post.date),
     category: escapeHtml(post.category),
     content: post.html,
+    comments: commentsBlock(),
     related: relatedBlock(post, posts, base),
     base,
   });
@@ -577,8 +667,57 @@ for (const post of posts) {
     base,
     ogType: "article",
     nav: "blog",
+    crumb: { label: "Writing", href: "blog.html" },
   });
 }
+
+// Notes
+const notes = [];
+if (fs.existsSync(NOTES_DIR)) {
+  for (const file of fs.readdirSync(NOTES_DIR).filter((f) => f.endsWith(".md") && !/^readme/i.test(f))) {
+    const { attributes, body } = fm(fs.readFileSync(path.join(NOTES_DIR, file), "utf-8"));
+    const slug = file.replace(/\.md$/, "");
+    const date = new Date(attributes.date || slug.replace(/^(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2}).*/, "$1T$2:$3:00+08:00"));
+    if (!isValidDate(date)) {
+      console.warn(`Warning: note ${file} has no valid date; skipped`);
+      continue;
+    }
+    const html = renderMarkdown(body);
+    const quote = attributes.post ? posts.find((p) => `${p.category}/${p.slug}` === String(attributes.post)) : null;
+    if (attributes.post && !quote) console.warn(`Warning: note ${file} quotes unknown post "${attributes.post}"`);
+    notes.push({ slug, date, html, quote, plain: excerpt(html, 200) || "Note" });
+  }
+  notes.sort((a, b) => b.date - a.date);
+}
+
+for (const note of notes) {
+  const rel = `notes/${note.slug}.html`;
+  sitemapPaths.push(rel);
+  writePage(rel, {
+    title: `${note.plain.slice(0, 60)} | ${SITE_NAME} notes`,
+    description: note.plain,
+    content: fill(noteTemplate, { note: noteCard(note, "..", { permalink: false }), comments: commentsBlock(), base: ".." }),
+    base: "..",
+    ogType: "article",
+    nav: "notes",
+    crumb: { label: "Notes", href: "notes.html" },
+  });
+}
+
+sitemapPaths.push("notes.html");
+writePage("notes.html", {
+  title: `Notes | ${SITE_NAME}`,
+  description: "Short notes from Jeff Chung.",
+  content: fill(notesTemplate, {
+    notes: notes.length
+      ? notes.map((n) => noteCard(n, ".")).join("\n    ")
+      : `<p class="empty">No notes yet.</p>`,
+    base: ".",
+  }),
+  base: ".",
+  nav: "notes",
+});
+fs.writeFileSync(`${DIST_DIR}/notes.xml`, notesFeed(notes));
 
 // Blog index (paginated)
 const years = posts.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
@@ -701,18 +840,21 @@ sitemapPaths.unshift("");
     ? `<section class="latest">
     <h2 class="label-serif">Latest</h2>
     <a class="title" href="${postHref(latest, ".")}">${escapeHtml(latest.title)}</a>
-    <p class="meta">${formatLong(latest.date)} · ${latest.minutes} min read · ${escapeHtml(latest.category)}</p>
-    <p class="excerpt">${escapeHtml(latest.description)}</p>
-    <a class="label-serif" href="${postHref(latest, ".")}">Keep reading &rarr;</a>
+    <p class="meta">${formatLong(latest.date)} · ${latest.minutes} minute read</p>
+    <p class="excerpt">${escapeHtml(latest.description)} <a class="keep" href="${postHref(latest, ".")}">Keep reading &rarr;</a></p>
+  </section>`
+    : "";
+  const notesHtml = notes.length
+    ? `<section class="home-notes">
+    <h2 class="label-serif">Notes</h2>
+    ${notes.slice(0, NOTES_ON_HOME).map((n) => noteCard(n, ".")).join("\n    ")}
+    <a class="label-serif more" href="notes.html">All notes &rarr;</a>
   </section>`
     : "";
   const topics = [...new Set(posts.map((p) => p.category))]
     .sort()
-    .map((c) => {
-      const n = posts.filter((p) => p.category === c).length;
-      return `<a class="text-link" href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a> <span class="ym">${n}</span>`;
-    })
-    .join("\n      ");
+    .map((c) => `<a class="text-link" href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a>`)
+    .join(", ");
   const openSource = prSummary && prSummary.total
     ? `<section>
     <h2 class="label-serif">Open source</h2>
@@ -729,6 +871,7 @@ sitemapPaths.unshift("");
     description: SITE_DESCRIPTION,
     content: fill(indexTemplate, {
       latest: latestHtml,
+      notes: notesHtml,
       recentPosts: posts
         .slice(latest ? 1 : 0, RECENT_ON_HOME + 1)
         .map((p) => writingRow(p, "."))
