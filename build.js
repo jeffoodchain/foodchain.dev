@@ -269,21 +269,13 @@ const NAV = [
 
 const NAV_COUNTS = {};
 
-// Writing has a sub-link per language: blog.html#zh, blog.html#en
 function navHtml(active, base) {
-  const sub = (i) =>
-    i.key === "blog"
-      ? `<ul class="nav-sub">${LANGS.map(
-          (l) =>
-            `<li><a href="${base}/blog.html#${l.key}" data-lang-link="${l.key}"${l.key === "zh" ? ' lang="zh-Hant"' : ""}><span>${l.label}</span><small>${NAV_COUNTS[`blog-${l.key}`] || 0}</small></a></li>`
-        ).join("")}</ul>`
-      : "";
   return NAV.map(
     (group) =>
       `<ul>${group
         .map(
           (i) =>
-            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${t(i.label, i.zh)}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a>${sub(i)}</li>`
+            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${t(i.label, i.zh)}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a></li>`
         )
         .join("")}</ul>`
   ).join("\n          ");
@@ -411,15 +403,8 @@ function slashDate(date) {
   return `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())}`;
 }
 
-// 全部 / 中文 / English: a segmented switch that filters on data-lang.
-// The choice is shared by the Writing list and Notes (and blog.html#zh picks it).
-function langSwitch(group, items) {
-  const count = (k) => items.filter((x) => !k || x.lang === k).length;
-  return `<div class="seg" data-filter-group="${group}" data-filter-attr="lang" role="toolbar" aria-label="Language">
-          <button type="button" class="chip is-active" data-filter="" aria-pressed="true">${t("All", "全部")} <small>${count("")}</small></button>
-          ${LANGS.map((l) => `<button type="button" class="chip" data-filter="${l.key}" aria-pressed="false"${l.key === "zh" ? ' lang="zh-Hant"' : ""}>${l.label} <small>${count(l.key)}</small></button>`).join("\n          ")}
-        </div>`;
-}
+// How many of these are in one language (the 中文 / EN choice shows only those)
+const countIn = (list, lang) => list.filter((x) => x.lang === lang).length;
 
 // What an empty list says, per language filter
 // (data-msg-*-ui-zh: the same in the Chinese interface)
@@ -451,7 +436,7 @@ function writingIndex(list, base, { title = t("Writing", "文章"), desc = "", c
       const items = ps
         .map((p) => {
           const md = isValidDate(p.date) ? t(p.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }), zhDay(p.date, false)) : "—";
-          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-row"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-leader" aria-hidden="true"></span><time class="li-date" datetime="${isoDate(p.date)}">${md}</time></span><span class="li-meta"><span>${catLabel(p.category)}</span><span>${t(`${p.minutes} min read`, `${p.minutes} 分鐘`)}</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中文</span>' : ""}</span></a></li>`;
+          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-row"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-leader" aria-hidden="true"></span><time class="li-date" datetime="${isoDate(p.date)}">${md}</time></span><span class="li-meta"><span>${catLabel(p.category)}</span><span>${t(`${p.minutes} min read`, `${p.minutes} 分鐘`)}</span></span></a></li>`;
         })
         .join("\n            ");
       return `<section class="year-group"><h3><span>${y}</span></h3><ul>
@@ -461,7 +446,7 @@ function writingIndex(list, base, { title = t("Writing", "文章"), desc = "", c
     .join("\n          ");
   return `<div class="card-page writing">
         <header class="page-intro">
-          <p class="kicker">${t(`Contents · ${list.length} ${list.length === 1 ? "post" : "posts"}`, `目錄 · ${list.length} 篇`)}</p>
+          <p class="kicker">${t(`Contents · ${countIn(list, "en")} ${countIn(list, "en") === 1 ? "post" : "posts"}`, `目錄 · ${countIn(list, "zh")} 篇`)}</p>
           <h1 class="page-title">${title}</h1>
           ${desc ? `<p class="page-desc">${desc}</p>` : ""}
           <label class="search">
@@ -469,7 +454,6 @@ function writingIndex(list, base, { title = t("Writing", "文章"), desc = "", c
             <input type="search" id="list-search" placeholder="${escapeHtml(search[0])}" data-placeholder-zh="${escapeHtml(search[1])}" data-placeholder-en="${escapeHtml(search[0])}" autocomplete="off" aria-label="Search posts" />
             <kbd>/</kbd>
           </label>
-          ${langSwitch("writing", list)}
           ${chipHtml}
         </header>
         <div class="list-groups" data-filter-target="writing" data-search="list-search">
@@ -998,9 +982,8 @@ for (const n of notes) {
 for (const p of posts) p.notes.sort((a, b) => b.date - a.date);
 
 // Sidebar counts
-NAV_COUNTS.blog = posts.length;
+NAV_COUNTS.blog = t(countIn(posts, "en"), countIn(posts, "zh"));
 NAV_COUNTS.notes = notes.length;
-for (const l of LANGS) NAV_COUNTS[`blog-${l.key}`] = posts.filter((p) => p.lang === l.key).length;
 
 // Under a post: the notes that link to it
 function backlinks(post, base) {
@@ -1019,9 +1002,10 @@ function backlinks(post, base) {
 
 // Older / newer post links under a post (also used by the j/k keys)
 function prevNext(post, base) {
-  const i = posts.indexOf(post);
-  const newer = posts[i - 1];
-  const older = posts[i + 1];
+  const same = posts.filter((p) => p.lang === post.lang);
+  const i = same.indexOf(post);
+  const newer = same[i - 1];
+  const older = same[i + 1];
   if (!newer && !older) return "";
   const link = (p, rel, label) =>
     p
@@ -1031,7 +1015,7 @@ function prevNext(post, base) {
             ${link(older, "prev", t("&lsaquo; Older", "&lsaquo; 上一篇"))}
             ${link(newer, "next", t("Newer &rsaquo;", "下一篇 &rsaquo;"))}
           </nav>
-          <p class="pos">${posts.length - i} / ${posts.length}</p>`;
+          <p class="pos">${same.length - i} / ${same.length}</p>`;
 }
 
 // Post pages: list pane + reading sheet
@@ -1156,22 +1140,29 @@ for (const note of notes) {
   fs.writeFileSync(`${DIST_DIR}/notes.xml`, notesFeed(notes));
 }
 
-// Archive: every post by year
+// Archive: every post by year, once per language (the 中文 / EN choice shows one)
 {
-  const byYear = new Map();
-  for (const p of posts) {
-    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : t("Undated", "未註明日期");
-    if (!byYear.has(y)) byYear.set(y, []);
-    byYear.get(y).push(p);
-  }
-  let body = `<p>${t(`${posts.length} posts and ${notes.length} notes so far.`, `目前有 ${posts.length} 篇文章、${notes.length} 則筆記。`)}</p>`;
-  for (const [y, list] of byYear) {
-    body += `
+  const yearList = (list) => {
+    const byYear = new Map();
+    for (const p of list) {
+      const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : t("Undated", "未註明日期");
+      if (!byYear.has(y)) byYear.set(y, []);
+      byYear.get(y).push(p);
+    }
+    let html = "";
+    for (const [y, ps] of byYear) {
+      html += `
             <h3>${y}</h3>
             <ul class="dated">
-              ${list.map((p) => `<li><time datetime="${isoDate(p.date)}">${isValidDate(p.date) ? `${pad(p.date.getUTCMonth() + 1)}/${pad(p.date.getUTCDate())}` : "--/--"}</time><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></li>`).join("\n              ")}
+              ${ps.map((p) => `<li><time datetime="${isoDate(p.date)}">${isValidDate(p.date) ? `${pad(p.date.getUTCMonth() + 1)}/${pad(p.date.getUTCDate())}` : "--/--"}</time><a href="${postHref(p, ".")}"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</a></li>`).join("\n              ")}
             </ul>`;
-  }
+    }
+    return html;
+  };
+  const en = posts.filter((p) => p.lang === "en");
+  const zh = posts.filter((p) => p.lang === "zh");
+  const body = `<div class="ui-en"><p>${en.length} ${en.length === 1 ? "post" : "posts"} in English and ${notes.length} notes so far.</p>${yearList(en)}</div>
+          <div class="ui-zh" lang="zh-Hant"><p>目前有 ${zh.length} 篇中文文章、${notes.length} 則筆記。</p>${yearList(zh)}</div>`;
   sitemapPaths.push("archive.html");
   writePage("archive.html", {
     title: `Archive | ${SITE_NAME}`,
@@ -1222,39 +1213,60 @@ for (const note of notes) {
 // column per topic and one for notes.
 sitemapPaths.unshift("");
 {
-  const latest = posts[0];
   const shortDate = (d) => (isValidDate(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Undated");
   const zh = (x) => (x.lang === "zh" ? ' lang="zh-Hant"' : "");
+  // The posts are on the page once per language, with class ui-en / ui-zh:
+  // English shows the English posts, 中文 the Chinese ones.
+  const LANG_CLASS = { en: "ui-en", zh: "ui-zh" };
+  const leadOf = { en: posts.find((p) => p.lang === "en"), zh: posts.find((p) => p.lang === "zh") };
 
-  const lead = latest
-    ? `<article class="lead"${zh(latest)}>
-            <p class="kicker"><a href="categories/${escapeHtml(latest.category)}.html">${catLabel(latest.category)}</a></p>
-            <h2 class="lead-title"><a href="${postHref(latest, ".")}">${escapeHtml(latest.title)}</a></h2>
-            ${latest.summary ? `<p class="standfirst">${escapeHtml(latest.summary)}</p>` : ""}
-            <p class="byline"><time datetime="${isoDate(latest.date)}">${t(
-              `By Jeff Chung · ${formatLong(latest.date)} · ${latest.minutes} min read`,
-              `文／Jeff Chung · ${zhDay(latest.date)} · 閱讀約 ${latest.minutes} 分鐘`
+  const lead = ["en", "zh"]
+    .map((lang) => {
+      const p = leadOf[lang];
+      if (!p) return `<p class="lead lead-empty ${LANG_CLASS[lang]}">${lang === "zh" ? "還沒有中文文章。" : "No posts in English yet."}</p>`;
+      return `<article class="lead ${LANG_CLASS[lang]}"${zh(p)}>
+            <p class="kicker"><a href="categories/${escapeHtml(p.category)}.html">${catLabel(p.category)}</a></p>
+            <h2 class="lead-title"><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></h2>
+            ${p.summary ? `<p class="standfirst">${escapeHtml(p.summary)}</p>` : ""}
+            <p class="byline"><time datetime="${isoDate(p.date)}">${t(
+              `By Jeff Chung · ${formatLong(p.date)} · ${p.minutes} min read`,
+              `文／Jeff Chung · ${zhDay(p.date)} · 閱讀約 ${p.minutes} 分鐘`
             )}</time></p>
-            <div class="lead-body"><p>${escapeHtml(excerpt(latest.html, 420))}</p></div>
-            <a class="more" href="${postHref(latest, ".")}">${t("Continue reading", "繼續閱讀")} &rarr;</a>
-          </article>`
-    : "";
+            <div class="lead-body"><p>${escapeHtml(excerpt(p.html, 420))}</p></div>
+            <a class="more" href="${postHref(p, ".")}">${t("Continue reading", "繼續閱讀")} &rarr;</a>
+          </article>`;
+    })
+    .join("\n          ");
 
   const cols = [];
   for (const cat of categories) {
-    const list = posts.filter((p) => p !== latest && p.category === cat).slice(0, 5);
-    if (!list.length) continue;
+    if (!posts.some((p) => p.category === cat)) continue;
     const zhCat = escapeHtml(CATEGORY_ZH[cat] || cat);
-    cols.push(`<section class="col">
-              <h2 class="col-head"><a href="categories/${escapeHtml(cat)}.html">${t(escapeHtml(capital(cat)), zhCat)}</a></h2>
-              ${list
-                .map(
-                  (p) => `<a class="story"${zh(p)} href="${postHref(p, ".")}">
+    const stories = ["en", "zh"]
+      .map((lang) => {
+        const list = posts.filter((p) => p.lang === lang && p.category === cat && p !== leadOf[lang]).slice(0, 5);
+        if (list.length) {
+          return list
+            .map(
+              (p) => `<a class="story ${LANG_CLASS[lang]}"${zh(p)} href="${postHref(p, ".")}">
                 <span class="story-title">${escapeHtml(p.title)}</span>
                 <span class="story-date">${t(`${shortDate(p.date)} · ${p.minutes} min`, `${zhDay(p.date)} · ${p.minutes} 分鐘`)}</span>
               </a>`
-                )
-                .join("\n              ")}
+            )
+            .join("\n              ");
+        }
+        // nothing left in this language: only the lead above, or none at all
+        const onlyLead = leadOf[lang] && leadOf[lang].category === cat;
+        const text =
+          lang === "zh"
+            ? onlyLead ? "目前只有上面那篇。" : `還沒有中文的${zhCat}文章。`
+            : onlyLead ? "Just the one above so far." : `No ${escapeHtml(cat)} posts in English yet.`;
+        return `<p class="col-empty ${LANG_CLASS[lang]}">${text}</p>`;
+      })
+      .join("\n              ");
+    cols.push(`<section class="col">
+              <h2 class="col-head"><a href="categories/${escapeHtml(cat)}.html">${t(escapeHtml(capital(cat)), zhCat)}</a></h2>
+              ${stories}
               <a class="more" href="categories/${escapeHtml(cat)}.html">${t(`All ${escapeHtml(cat)} posts`, `所有${zhCat}文章`)} &rarr;</a>
             </section>`);
   }
