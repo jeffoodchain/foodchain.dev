@@ -33,7 +33,7 @@
   color-scheme: light;
 }
 
-/* Mist: cool blue-grey paper */
+/* Mist: cool blue-grey paper, orange accent */
 :root[data-palette="mist"] {
   --paper: #f8fafb;
   --paper-2: #eef2f5;
@@ -43,15 +43,15 @@
   --faint: #a9b4bd;
   --rule: #dfe5ea;
   --line: #dae2e9;
-  --accent: #2f6db5;
-  --margin: rgba(47, 109, 181, 0.3);
-  --hl: #cfe3f7;
-  --pen: #24365f;
-  --link-line: rgba(47, 109, 181, 0.45);
+  --accent: #b4500c;
+  --margin: rgba(180, 80, 12, 0.3);
+  --hl: #fbdcb8;
+  --pen: #5a3a1e; /* brown-black ink */
+  --link-line: rgba(180, 80, 12, 0.45);
   --tag-1: #5b4fc4;
   --tag-2: #2f8a5b;
   --tag-3: #b8417a;
-  --tag-4: #2f6db5;
+  --tag-4: #b4500c;
   --tag-5: #7a8691;
   color-scheme: light;
   --texture: var(--grain), var(--light);
@@ -197,6 +197,13 @@ kbd {
 }
 
 [hidden] {
+  display: none !important;
+}
+
+/* Interface language: every bit of the site's own text is there in both
+   languages; html[data-ui] shows one */
+:root[data-ui="zh"] .ui-en,
+:root:not([data-ui="zh"]) .ui-zh {
   display: none !important;
 }
 
@@ -401,6 +408,22 @@ kbd {
   border-top: 1px solid var(--rule);
 }
 
+.ui-toggle {
+  flex: none;
+  padding: 1px 10px 2px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.ui-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .palette {
   display: flex;
   flex: none;
@@ -427,7 +450,7 @@ kbd {
 }
 
 .sw-paper { background: linear-gradient(135deg, #fffcf0 50%, #af3029 50%); }
-.sw-mist { background: linear-gradient(135deg, #f8fafb 50%, #2f6db5 50%); }
+.sw-mist { background: linear-gradient(135deg, #f8fafb 50%, #b4500c 50%); }
 .sw-night { background: linear-gradient(135deg, #1d1b18 50%, #e8705f 50%); }
 
 .rss {
@@ -815,7 +838,7 @@ kbd {
   color: var(--muted);
 }
 
-.li-meta span + span::before {
+.li-meta > span + span::before {
   content: "·";
   margin-right: 8px;
   color: var(--faint);
@@ -1644,11 +1667,12 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ */
-/* Home: a newspaper front page                                        */
+/* Home: my name, a line about the site, the latest post, then a       */
+/* column per topic and one for notes. Few rules: space does the work. */
 /* ------------------------------------------------------------------ */
 
 .card-page.home {
-  max-width: none;
+  max-width: 1000px;
 }
 
 .masthead {
@@ -1657,7 +1681,6 @@ kbd {
 
 /* The nameplate: my name in serif italic */
 .mast-title {
-  padding: 0 0 18px;
   font-family: var(--serif);
   font-style: italic;
   font-size: clamp(54px, 10vw, 104px);
@@ -1666,28 +1689,21 @@ kbd {
   letter-spacing: -0.015em;
 }
 
-.dateline {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
-  border-top: 3px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  font-family: var(--serif);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.12em;
-  font-size: 14px;
-}
-
 .motto {
-  max-width: 40rem;
-  margin: 18px auto 0;
+  max-width: 38rem;
+  margin: 14px auto 0;
   text-align: center;
   font-family: var(--serif);
   font-style: italic;
   font-size: 19px;
   line-height: 1.6;
   color: var(--ink-2);
+}
+
+.motto .ui-zh {
+  font-style: normal;
+  font-size: 17.5px;
+  line-height: 1.8;
 }
 
 .motto em {
@@ -1696,85 +1712,21 @@ kbd {
   background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 90%, transparent 90%);
 }
 
-/* The lead story */
+/* The latest post */
 .lead {
-  margin-top: 22px;
-  padding: 22px 0 24px;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--ink);
-}
-
-.lead > .kicker,
-.lead-title,
-.standfirst,
-.byline {
+  max-width: 44rem;
+  margin: 64px auto 0;
   text-align: center;
 }
 
 .lead-title {
   margin: 4px auto 10px;
-  max-width: 44rem;
   font-family: var(--serif);
-  font-size: clamp(32px, 5vw, 50px);
+  font-size: clamp(30px, 4.6vw, 46px);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.015em;
   text-wrap: balance;
-}
-
-.lead-title a:hover {
-  color: var(--accent);
-}
-
-.standfirst {
-  max-width: 40rem;
-  margin: 0 auto 8px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 20px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.byline {
-  margin-bottom: 18px;
-  font-family: var(--serif);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.lead-body {
-  columns: 2 17rem;
-  column-gap: 34px;
-  column-rule: 1px solid var(--rule);
-  font-family: var(--serif);
-  font-size: 17.5px;
-  line-height: 1.6;
-  text-align: justify;
-  hyphens: auto;
-  -webkit-hyphens: auto;
-}
-
-.lead:not(:lang(zh)) .lead-body p::first-letter {
-  float: left;
-  margin: 6px 8px 0 0;
-  font-size: 3.6em;
-  font-weight: 600;
-  line-height: 0.8;
-  color: var(--accent);
-}
-
-@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
-  .lead:not(:lang(zh)) .lead-body p::first-letter {
-    float: none;
-    margin: 0 0.12em 0 0;
-    font-size: inherit;
-    line-height: inherit;
-    -webkit-initial-letter: 3;
-    initial-letter: 3;
-  }
 }
 
 .lead:lang(zh) .lead-title {
@@ -1783,62 +1735,76 @@ kbd {
   letter-spacing: 0.02em;
 }
 
+.lead-title a:hover {
+  color: var(--accent);
+}
+
+.standfirst {
+  max-width: 36rem;
+  margin: 0 auto 8px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
 .lead:lang(zh) .standfirst {
   font-style: normal;
 }
 
-.lead > .more {
-  display: block;
-  text-align: right;
+.lead .byline {
+  margin-bottom: 18px;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
-/* Columns under the lead */
+.lead-body {
+  max-width: 38rem;
+  margin: 0 auto;
+  text-align: left;
+  font-family: var(--serif);
+  font-size: 17.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+.lead > .more {
+  display: inline-block;
+}
+
+/* Columns: one per topic, then notes */
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 28px 48px;
+  margin-top: 72px;
 }
 
-.col {
-  padding: 0 20px 4px;
-  border-left: 1px solid var(--rule);
-}
-
-.col:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.col:last-child {
-  padding-right: 0;
-}
-
-/* Section band: thick rule over a thin one, spaced-out capitals */
 .col-head {
-  margin: 26px 0 4px;
-  padding: 6px 0;
-  border-top: 3px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  margin-bottom: 6px;
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: 23px;
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+
+.col-head .ui-zh {
+  font-family: var(--display-zh);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.col-head a:hover {
+  color: var(--accent);
 }
 
 .story,
 .brief {
   display: block;
   padding: 10px 0;
-  border-bottom: 1px dotted var(--rule);
-}
-
-.story-kicker {
-  display: block;
-  font-family: var(--serif);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
-  font-size: 13.5px;
-  color: var(--accent);
 }
 
 .story-title {
@@ -1846,7 +1812,7 @@ kbd {
   font-family: var(--serif);
   font-size: 19px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .story:hover .story-title,
@@ -1854,28 +1820,24 @@ kbd {
   color: var(--accent);
 }
 
-.story-date {
+.story-date,
+.brief-date {
   display: block;
   margin-top: 3px;
   font-family: var(--serif);
   font-style: italic;
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--muted);
 }
 
 .brief-date {
-  display: block;
-  font-family: var(--serif);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
-  font-size: 13.5px;
-  color: var(--muted);
+  margin: 0 0 2px;
 }
 
 .brief-text {
   display: block;
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1.5;
 }
 
@@ -1888,30 +1850,9 @@ kbd {
   color: var(--accent);
 }
 
-.col .oss {
-  padding-top: 10px;
-  font-family: var(--serif);
-  font-size: 17px;
-  line-height: 1.55;
-}
-
-.oss a {
-  text-decoration: underline;
-  text-decoration-color: var(--link-line);
-  text-underline-offset: 3px;
-}
-
-.oss a:hover {
-  color: var(--accent);
-}
-
-.col .topics {
-  padding-top: 14px;
-}
-
 .more {
   display: inline-block;
-  margin-top: 12px;
+  margin-top: 10px;
   font-size: 13.5px;
   color: var(--muted);
 }
@@ -1920,6 +1861,7 @@ kbd {
   color: var(--accent);
 }
 
+/* topic chips (topic pages, tag lists) */
 .topics {
   display: flex;
   flex-wrap: wrap;
@@ -1939,20 +1881,11 @@ kbd {
 }
 
 @media (max-width: 700px) {
-  .col,
-  .col:first-child {
-    padding: 0;
-    border-left: 0;
+  .lead {
+    margin-top: 44px;
   }
-  .col + .col {
-    margin-top: 14px;
-  }
-  .dateline span:first-child,
-  .dateline span:last-child {
-    display: none;
-  }
-  .dateline {
-    justify-content: center;
+  .columns {
+    margin-top: 48px;
   }
 }
 

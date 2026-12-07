@@ -256,14 +256,14 @@ function fill(template, values) {
 // ---------------------------------------------------------------------------
 const NAV = [
   [
-    { key: "blog", label: "Writing", href: "blog.html" },
-    { key: "notes", label: "Notes", href: "notes.html" },
+    { key: "blog", label: "Writing", zh: "文章", href: "blog.html" },
+    { key: "notes", label: "Notes", zh: "筆記", href: "notes.html" },
   ],
   [
-    { key: "prs", label: "PR Wall", href: "pr-wall.html" },
-    { key: "archive", label: "Archive", href: "archive.html" },
-    { key: "about", label: "About", href: "about.html" },
-    { key: "favourites", label: "Favourites", href: "favourites.html" },
+    { key: "prs", label: "PR Wall", zh: "PR 牆", href: "pr-wall.html" },
+    { key: "archive", label: "Archive", zh: "彙整", href: "archive.html" },
+    { key: "about", label: "About", zh: "關於", href: "about.html" },
+    { key: "favourites", label: "Favourites", zh: "收藏", href: "favourites.html" },
   ],
 ];
 
@@ -283,7 +283,7 @@ function navHtml(active, base) {
       `<ul>${group
         .map(
           (i) =>
-            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${i.label}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a>${sub(i)}</li>`
+            `<li><a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}><span>${t(i.label, i.zh)}</span>${NAV_COUNTS[i.key] ? `<small>${NAV_COUNTS[i.key]}</small>` : ""}</a>${sub(i)}</li>`
         )
         .join("")}</ul>`
   ).join("\n          ");
@@ -292,7 +292,7 @@ function navHtml(active, base) {
 // The same links in one line, for the bar across the top of every page
 function navInline(active, base) {
   return NAV.flat()
-    .map((i) => `<a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}>${i.label}</a>`)
+    .map((i) => `<a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}>${t(i.label, i.zh)}</a>`)
     .join("");
 }
 
@@ -307,6 +307,23 @@ function zhDate(date) {
   if (!isValidDate(date)) return "";
   const year = String(date.getUTCFullYear()).replace(/\d/g, (d) => ZH_DIGITS[d]);
   return `${year}年${zhNumber(date.getUTCMonth() + 1)}月${zhNumber(date.getUTCDate())}日`;
+}
+
+// ---------------------------------------------------------------------------
+// The site's own words in English and Chinese. Both are written into the
+// page and html[data-ui] shows one (the 中 / EN button, kept in
+// localStorage). Posts and notes themselves are not translated.
+// ---------------------------------------------------------------------------
+function t(en, zh) {
+  return `<span class="ui-en">${en}</span><span class="ui-zh" lang="zh-Hant">${zh}</span>`;
+}
+const CATEGORY_ZH = { tech: "技術", life: "生活" };
+const catLabel = (c) => t(escapeHtml(c), escapeHtml(CATEGORY_ZH[c] || c));
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// 2026年4月16日, or 4月16日 without the year
+function zhDay(date, withYear = true) {
+  if (!isValidDate(date)) return "未註明日期";
+  return `${withYear ? `${date.getUTCFullYear()}年` : ""}${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
 }
 
 // layout "read": a post on the page; "single": any other page.
@@ -326,7 +343,7 @@ function renderPage({ title, description, content, base, layout = "single", ogTy
     mathCss: content.includes('class="katex')
       ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${KATEX_VERSION}/dist/katex.min.css" />`
       : "",
-    barTitle: escapeHtml(barTitle || "foodchain.dev"),
+    barTitle: barTitle || "foodchain.dev", // HTML: callers escape and translate it
     year: String(new Date().getUTCFullYear()),
   });
 }
@@ -377,7 +394,7 @@ function tocBlock(html) {
   }));
   if (heads.length < 3) return "";
   return `<details class="toc">
-            <summary>Contents <span>${heads.length} sections</span></summary>
+            <summary>${t("Contents", "目錄")} <span>${t(`${heads.length} sections`, `${heads.length} 節`)}</span></summary>
             <ol>
               ${heads.map((h) => `<li class="lv${h.level}"><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`).join("\n              ")}
             </ol>
@@ -399,29 +416,33 @@ function slashDate(date) {
 function langSwitch(group, items) {
   const count = (k) => items.filter((x) => !k || x.lang === k).length;
   return `<div class="seg" data-filter-group="${group}" data-filter-attr="lang" role="toolbar" aria-label="Language">
-          <button type="button" class="chip is-active" data-filter="" aria-pressed="true" lang="zh-Hant">全部 <small>${count("")}</small></button>
+          <button type="button" class="chip is-active" data-filter="" aria-pressed="true">${t("All", "全部")} <small>${count("")}</small></button>
           ${LANGS.map((l) => `<button type="button" class="chip" data-filter="${l.key}" aria-pressed="false"${l.key === "zh" ? ' lang="zh-Hant"' : ""}>${l.label} <small>${count(l.key)}</small></button>`).join("\n          ")}
         </div>`;
 }
 
 // What an empty list says, per language filter
-const EMPTY_ATTRS = (noun) =>
-  `data-msg="No ${noun} match." data-msg-zh="還沒有中文的${noun === "posts" ? "文章" : "筆記"}。" data-msg-en="No ${noun} in English yet."`;
+// (data-msg-*-ui-zh: the same in the Chinese interface)
+const EMPTY_ATTRS = (noun) => {
+  const zh = noun === "posts" ? "文章" : "筆記";
+  return `data-msg="No ${noun} match." data-msg-zh="No ${noun} in Chinese yet." data-msg-en="No ${noun} in English yet." data-msg-ui-zh="沒有符合的${zh}。" data-msg-zh-ui-zh="還沒有中文的${zh}。" data-msg-en-ui-zh="還沒有英文的${zh}。"`;
+};
 
 // The Writing page (and each topic page): title, search, language switch,
 // topic chips, and every post grouped by year.
-function writingIndex(list, base, { title = "Writing", desc = "", chips = true } = {}) {
+// title, desc: HTML (already escaped and translated); search: words for the placeholder
+function writingIndex(list, base, { title = t("Writing", "文章"), desc = "", chips = true, search = ["Search writing", "搜尋文章"] } = {}) {
   const cats = [...new Set(list.map((p) => p.category))].sort();
   const chipHtml =
     chips && cats.length > 1
       ? `<div class="chips" data-filter-group="writing" role="toolbar" aria-label="Filter by topic">
-          <button type="button" class="chip is-active" data-filter="" aria-pressed="true">All</button>
-          ${cats.map((c) => `<button type="button" class="chip" data-filter="${escapeHtml(c)}" aria-pressed="false">${escapeHtml(c)}</button>`).join("\n          ")}
+          <button type="button" class="chip is-active" data-filter="" aria-pressed="true">${t("All", "全部")}</button>
+          ${cats.map((c) => `<button type="button" class="chip" data-filter="${escapeHtml(c)}" aria-pressed="false">${catLabel(c)}</button>`).join("\n          ")}
         </div>`
       : "";
   const byYear = new Map();
   for (const p of list) {
-    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : "Undated";
+    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : t("Undated", "未註明日期");
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y).push(p);
   }
@@ -429,8 +450,8 @@ function writingIndex(list, base, { title = "Writing", desc = "", chips = true }
     .map(([y, ps]) => {
       const items = ps
         .map((p) => {
-          const md = isValidDate(p.date) ? p.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—";
-          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-row"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-leader" aria-hidden="true"></span><time class="li-date" datetime="${isoDate(p.date)}">${md}</time></span><span class="li-meta"><span>${escapeHtml(p.category)}</span><span>${p.minutes} min read</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中文</span>' : ""}</span></a></li>`;
+          const md = isValidDate(p.date) ? t(p.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }), zhDay(p.date, false)) : "—";
+          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-row"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-leader" aria-hidden="true"></span><time class="li-date" datetime="${isoDate(p.date)}">${md}</time></span><span class="li-meta"><span>${catLabel(p.category)}</span><span>${t(`${p.minutes} min read`, `${p.minutes} 分鐘`)}</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中文</span>' : ""}</span></a></li>`;
         })
         .join("\n            ");
       return `<section class="year-group"><h3><span>${y}</span></h3><ul>
@@ -440,12 +461,12 @@ function writingIndex(list, base, { title = "Writing", desc = "", chips = true }
     .join("\n          ");
   return `<div class="card-page writing">
         <header class="page-intro">
-          <p class="kicker">Contents · ${list.length} ${list.length === 1 ? "post" : "posts"}</p>
-          <h1 class="page-title">${escapeHtml(title)}</h1>
+          <p class="kicker">${t(`Contents · ${list.length} ${list.length === 1 ? "post" : "posts"}`, `目錄 · ${list.length} 篇`)}</p>
+          <h1 class="page-title">${title}</h1>
           ${desc ? `<p class="page-desc">${desc}</p>` : ""}
           <label class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input type="search" id="list-search" placeholder="Search ${escapeHtml(title.toLowerCase())}" autocomplete="off" aria-label="Search posts" />
+            <input type="search" id="list-search" placeholder="${escapeHtml(search[0])}" data-placeholder-zh="${escapeHtml(search[1])}" data-placeholder-en="${escapeHtml(search[0])}" autocomplete="off" aria-label="Search posts" />
             <kbd>/</kbd>
           </label>
           ${langSwitch("writing", list)}
@@ -453,7 +474,7 @@ function writingIndex(list, base, { title = "Writing", desc = "", chips = true }
         </header>
         <div class="list-groups" data-filter-target="writing" data-search="list-search">
           ${groups}
-          <p class="list-empty" hidden ${EMPTY_ATTRS("posts")}>No posts match.</p>
+          <p class="list-empty" hidden ${EMPTY_ATTRS("posts")}></p>
         </div>
       </div>`;
 }
@@ -470,7 +491,7 @@ function giscusConfig() {
 function postComments(term) {
   if (!COMMENTS.categoryId) return "";
   return `<section class="comments" id="comments">
-            <h2 class="after-heading">Comments</h2>
+            <h2 class="after-heading">${t("Comments", "留言")}</h2>
             <div class="giscus-host" data-term="${escapeHtml(term)}" data-autoload></div>
           </section>`;
 }
@@ -478,7 +499,7 @@ function postComments(term) {
 function commentsDrawer(term, open) {
   if (!COMMENTS.categoryId) return "";
   return `<details class="comments-drawer" id="comments"${open ? " open" : ""}>
-            <summary><span>Comments</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
+            <summary><span>${t("Comments", "留言")}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
             <div class="giscus-host" data-term="${escapeHtml(term)}"></div>
           </details>`;
 }
@@ -496,6 +517,21 @@ function tpeParts(date) {
   return { ...parts, key: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
+// The same day in Chinese: { year, month, day, weekday: "星期一" }
+function tpeZh(date) {
+  return Object.fromEntries(
+    new Intl.DateTimeFormat("zh-TW", { timeZone: TPE, year: "numeric", month: "numeric", day: "numeric", weekday: "long" })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+}
+
+// "Dec 6, 2026 21:40" / "2026年12月6日 21:40"
+function noteTimeHtml(date) {
+  const z = tpeZh(date);
+  return t(escapeHtml(noteTime(date)), `${z.year}年${z.month}月${z.day}日 ${tpeParts(date).time}`);
+}
+
 function noteTime(date) {
   const p = tpeParts(date);
   return `${p.month.slice(0, 3)} ${p.day}, ${p.year} ${p.time}`;
@@ -508,7 +544,7 @@ function noteHref(note, base) {
 // The post a note links to (`post: tech/slug`), as a small card under the note
 function linkedPost(post, base) {
   return `<a class="log-linked" href="${postHref(post, base)}"${post.lang === "zh" ? ' lang="zh-Hant"' : ""}>
-              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>Linked post</span>
+              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>${t("Linked post", "連結的文章")}</span>
               <span class="ll-title">${escapeHtml(post.title)}</span>
               <span class="ll-excerpt">${escapeHtml(post.description)}</span>
             </a>`;
@@ -543,7 +579,7 @@ function noteDays(list, base, opts = {}) {
   return [...days.values()]
     .map(
       ({ p, notes }) => `<section class="log-day">
-          <h2 class="log-date"><span class="ld-num">${p.day}</span><span class="ld-rest"><span>${p.month} ${p.year}</span><small>${p.weekday}</small></span></h2>
+          <h2 class="log-date"><span class="ld-num">${p.day}</span><span class="ld-rest"><span>${t(`${p.month} ${p.year}`, `${tpeZh(notes[0].date).year}年${tpeZh(notes[0].date).month}月`)}</span><small>${t(p.weekday, tpeZh(notes[0].date).weekday)}</small></span></h2>
           ${notes.map((n) => noteEntry(n, base, opts)).join("\n          ")}
         </section>`
     )
@@ -664,7 +700,7 @@ function prCard(pr) {
   return `<a class="pr-card" href="${escapeHtml(pr.url)}" target="_blank" rel="noopener noreferrer">
         <span class="pr-repo">${escapeHtml(name)} <span class="pr-num">#${pr.number}</span></span>
         <span class="pr-title">${escapeHtml(pr.title).replace(/`([^`]+)`/g, "<code>$1</code>")}</span>
-        <time class="pr-merged" datetime="${isoDate(merged)}">Merged ${formatLong(merged)}</time>
+        <time class="pr-merged" datetime="${isoDate(merged)}">${t(`Merged ${formatLong(merged)}`, `合併於 ${zhDay(merged)}`)}</time>
       </a>`;
 }
 
@@ -676,7 +712,7 @@ function orgSection(org, prs) {
   return `<section class="org" id="${escapeHtml(org.owner.toLowerCase())}">
     <div class="org-head">
       <h2>${escapeHtml(org.name)}</h2>
-      <p>${prs.length} merged pull ${prs.length === 1 ? "request" : "requests"} to ${repoLinks}</p>
+      <p>${t(`${prs.length} merged pull ${prs.length === 1 ? "request" : "requests"} to ${repoLinks}`, `合併進 ${repoLinks} 的 PR 共 ${prs.length} 個`)}</p>
     </div>
     <div class="wall">
       ${prs.map(prCard).join("\n      ")}
@@ -970,11 +1006,11 @@ for (const l of LANGS) NAV_COUNTS[`blog-${l.key}`] = posts.filter((p) => p.lang 
 function backlinks(post, base) {
   if (!post.notes.length) return "";
   return `<section class="backlinks">
-            <h2 class="after-heading">Notes that link here</h2>
+            <h2 class="after-heading">${t("Notes that link here", "提到這篇的筆記")}</h2>
             <ul>
               ${post.notes
                 .map(
-                  (n) => `<li><a href="${noteHref(n, base)}"><time datetime="${n.date.toISOString()}">${escapeHtml(noteTime(n.date))}</time><span${n.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(excerpt(n.html, 140))}</span></a></li>`
+                  (n) => `<li><a href="${noteHref(n, base)}"><time datetime="${n.date.toISOString()}">${noteTimeHtml(n.date)}</time><span${n.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(excerpt(n.html, 140))}</span></a></li>`
                 )
                 .join("\n              ")}
             </ul>
@@ -991,10 +1027,9 @@ function prevNext(post, base) {
     p
       ? `<a class="pn-${rel}" rel="${rel}" href="${postHref(p, base)}"><span class="pn-label">${label}</span><span class="pn-title">${escapeHtml(p.title)}</span></a>`
       : "<span></span>";
-  const zh = post.lang === "zh";
   return `<nav class="prev-next" aria-label="More posts">
-            ${link(older, "prev", zh ? "&lsaquo; 上一篇" : "&lsaquo; Older")}
-            ${link(newer, "next", zh ? "下一篇 &rsaquo;" : "Newer &rsaquo;")}
+            ${link(older, "prev", t("&lsaquo; Older", "&lsaquo; 上一篇"))}
+            ${link(newer, "next", t("Newer &rsaquo;", "下一篇 &rsaquo;"))}
           </nav>
           <p class="pos">${posts.length - i} / ${posts.length}</p>`;
 }
@@ -1005,7 +1040,7 @@ for (const post of posts) {
   const key = `${post.category}/${post.slug}`;
   const zh = post.lang === "zh";
   const sep = '<span class="sep">·</span>';
-  const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${escapeHtml(post.category)}</a>`;
+  const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${catLabel(post.category)}</a>`;
   const byline = zh
     ? `文／Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}閱讀約 ${post.minutes} 分鐘`
     : `By Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}${post.minutes} min read`;
@@ -1031,7 +1066,7 @@ for (const post of posts) {
     base,
     ogType: "article",
     nav: "blog",
-    barTitle: "Writing",
+    barTitle: t("Writing", "文章"),
   });
 }
 
@@ -1040,10 +1075,12 @@ sitemapPaths.push("blog.html");
 writePage("blog.html", {
   title: `Writing | ${SITE_NAME}`,
   description: "Notes about tech, thoughts about life, and things I am still figuring out.",
-  content: writingIndex(posts, ".", { desc: "Notes about tech, thoughts about life, and things I am still figuring out." }),
+  content: writingIndex(posts, ".", {
+    desc: t("Notes about tech, thoughts about life, and things I am still figuring out.", "關於科技的筆記、對生活的想法，還有一些我還在摸索的事。"),
+  }),
   base: ".",
   nav: "blog",
-  barTitle: "Writing",
+  barTitle: t("Writing", "文章"),
 });
 
 // Topic pages: the list narrowed to one topic
@@ -1051,20 +1088,27 @@ const categories = [...new Set(posts.map((p) => p.category))].sort();
 for (const cat of categories) {
   const list = posts.filter((p) => p.category === cat);
   const ys = list.filter((p) => isValidDate(p.date)).map((p) => p.date.getUTCFullYear());
-  const span = ys.length ? (Math.min(...ys) === Math.max(...ys) ? `in ${ys[0]}` : `from ${Math.min(...ys)} to ${Math.max(...ys)}`) : "";
+  const lo = Math.min(...ys);
+  const hi = Math.max(...ys);
+  const span = ys.length ? (lo === hi ? [`in ${lo}`, `${lo} 年`] : [`from ${lo} to ${hi}`, `${lo}–${hi} 年`]) : null;
+  const zhCat = escapeHtml(CATEGORY_ZH[cat] || cat);
   const rel = `categories/${cat}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
     title: `${cat} | ${SITE_NAME}`,
     description: `${list.length} posts about ${cat}.`,
     content: writingIndex(list, "..", {
-      title: cat,
+      title: catLabel(cat),
       chips: false,
-      desc: `Posts filed under ${escapeHtml(cat)}${span ? `, ${span}` : ""}. <a href="../blog.html">All writing</a>`,
+      search: [`Search ${cat}`, `搜尋${CATEGORY_ZH[cat] || cat}`],
+      desc: t(
+        `Posts filed under ${escapeHtml(cat)}${span ? `, ${span[0]}` : ""}. <a href="../blog.html">All writing</a>`,
+        `歸在「${zhCat}」的文章${span ? `，${span[1]}` : ""}。<a href="../blog.html">所有文章</a>`
+      ),
     }),
     base: "..",
     nav: "blog",
-    barTitle: cat,
+    barTitle: catLabel(cat),
   });
 }
 
@@ -1078,13 +1122,13 @@ for (const note of notes) {
           <div class="log">
             ${noteDays([note], "..", { open: true })}
           </div>
-          <p class="back-link"><a href="../notes.html">&larr; All notes</a></p>
+          <p class="back-link"><a href="../notes.html">&larr; ${t("All notes", "所有筆記")}</a></p>
         </div>` + comments,
     base: "..",
     ogType: "article",
     lang: note.lang,
     nav: "notes",
-    barTitle: "Notes",
+    barTitle: t("Notes", "筆記"),
   });
 }
 
@@ -1095,16 +1139,19 @@ for (const note of notes) {
     description: "Short notes from Jeff Chung.",
     content: `<div class="card-page">
           <header class="page-intro">
-            <h1 class="page-title">Notes</h1>
-            <p class="page-desc">Short thoughts, links I found, and things in progress. Longer ones go to <a href="./blog.html">Writing</a>.</p>
+            <h1 class="page-title">${t("Notes", "筆記")}</h1>
+            <p class="page-desc">${t(
+              'Short thoughts, links I found, and things in progress. Longer ones go to <a href="./blog.html">Writing</a>.',
+              '隨手的想法、找到的連結、還在進行中的事。長一點的會寫成<a href="./blog.html">文章</a>。'
+            )}</p>
           </header>
           <div class="log">
-            ${notes.length ? noteDays(notes, ".") : `<p class="empty">No notes yet.</p>`}
+            ${notes.length ? noteDays(notes, ".") : `<p class="empty">${t("No notes yet.", "還沒有筆記。")}</p>`}
           </div>
         </div>` + comments,
     base: ".",
     nav: "notes",
-    barTitle: "Notes",
+    barTitle: t("Notes", "筆記"),
   });
   fs.writeFileSync(`${DIST_DIR}/notes.xml`, notesFeed(notes));
 }
@@ -1113,11 +1160,11 @@ for (const note of notes) {
 {
   const byYear = new Map();
   for (const p of posts) {
-    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : "Undated";
+    const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : t("Undated", "未註明日期");
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y).push(p);
   }
-  let body = `<p>${posts.length} posts and ${notes.length} notes so far.</p>`;
+  let body = `<p>${t(`${posts.length} posts and ${notes.length} notes so far.`, `目前有 ${posts.length} 篇文章、${notes.length} 則筆記。`)}</p>`;
   for (const [y, list] of byYear) {
     body += `
             <h3>${y}</h3>
@@ -1129,15 +1176,14 @@ for (const note of notes) {
   writePage("archive.html", {
     title: `Archive | ${SITE_NAME}`,
     description: `Every post on ${SITE_NAME}, by year.`,
-    content: `<div class="card-page">${sheet({ title: "Archive", body })}</div>`,
+    content: `<div class="card-page">${sheet({ title: t("Archive", "彙整"), body })}</div>`,
     base: ".",
     nav: "archive",
-    barTitle: "Archive",
+    barTitle: t("Archive", "彙整"),
   });
 }
 
 // PR wall: merged PRs to the organizations in PR_WALL_ORGS
-let prSummary = null;
 {
   const loaded = await loadPullRequests();
   const orgOf = (repo) => repo.split("/")[0].toLowerCase();
@@ -1151,7 +1197,6 @@ let prSummary = null;
   console.log(`PR wall: ${total} merged pull requests to ${groups.map((g) => g.org.name).join(", ")} (${loaded.source})`);
   const names = groups.map((g) => g.org.name);
   const nameList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
-  prSummary = { total, groups: groups.map((g) => ({ owner: g.org.owner, name: g.org.name, count: g.prs.length })) };
 
   const jump = groups
     .map((g) => `<a href="#${escapeHtml(g.org.owner.toLowerCase())}">${escapeHtml(g.org.name)}</a> ${g.prs.length}`)
@@ -1161,94 +1206,85 @@ let prSummary = null;
     title: `PR Wall | ${SITE_NAME}`,
     description: `${total} merged pull requests to ${nameList}.`,
     content: `<div class="card-page">${sheet({
-      title: "PR Wall",
-      body: total ? `<p>${total} merged pull requests to ${escapeHtml(nameList)}.</p><p>${jump}</p>` : `<p>No merged pull requests to show yet.</p>`,
+      title: t("PR Wall", "PR 牆"),
+      body: total
+        ? `<p>${t(`${total} merged pull requests to ${escapeHtml(nameList)}.`, `合併進 ${escapeHtml(names.join("、"))} 的 PR 共 ${total} 個。`)}</p><p>${jump}</p>`
+        : `<p>${t("No merged pull requests to show yet.", "還沒有合併的 PR。")}</p>`,
       after: groups.map((g) => orgSection(g.org, g.prs)).join("\n"),
     })}</div>`,
     base: ".",
     nav: "prs",
-    barTitle: "PR Wall",
+    barTitle: t("PR Wall", "PR 牆"),
   });
 }
 
-// Home: a newspaper front page. Masthead and dateline, the latest post as
-// the lead story, then columns for more writing, notes and the rest.
+// Home: my name, a line about the site, the latest post as the lead, then a
+// column per topic and one for notes.
 sitemapPaths.unshift("");
 {
   const latest = posts[0];
-  const edition = [latest && latest.date, notes[0] && notes[0].date].filter(isValidDate).sort((a, b) => b - a)[0];
-  const editionText = edition
-    ? new Intl.DateTimeFormat("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: TPE }).format(edition)
-    : "";
   const shortDate = (d) => (isValidDate(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Undated");
   const zh = (x) => (x.lang === "zh" ? ' lang="zh-Hant"' : "");
 
   const lead = latest
     ? `<article class="lead"${zh(latest)}>
-            <p class="kicker"><a href="categories/${escapeHtml(latest.category)}.html">${escapeHtml(latest.category)}</a></p>
+            <p class="kicker"><a href="categories/${escapeHtml(latest.category)}.html">${catLabel(latest.category)}</a></p>
             <h2 class="lead-title"><a href="${postHref(latest, ".")}">${escapeHtml(latest.title)}</a></h2>
             ${latest.summary ? `<p class="standfirst">${escapeHtml(latest.summary)}</p>` : ""}
-            <p class="byline">By Jeff Chung · <time datetime="${isoDate(latest.date)}">${formatLong(latest.date)}</time> · ${latest.minutes} min read</p>
-            <div class="lead-body"><p>${escapeHtml(excerpt(latest.html, 520))}</p></div>
-            <a class="more" href="${postHref(latest, ".")}">Continue reading &rarr;</a>
+            <p class="byline"><time datetime="${isoDate(latest.date)}">${t(
+              `By Jeff Chung · ${formatLong(latest.date)} · ${latest.minutes} min read`,
+              `文／Jeff Chung · ${zhDay(latest.date)} · 閱讀約 ${latest.minutes} 分鐘`
+            )}</time></p>
+            <div class="lead-body"><p>${escapeHtml(excerpt(latest.html, 420))}</p></div>
+            <a class="more" href="${postHref(latest, ".")}">${t("Continue reading", "繼續閱讀")} &rarr;</a>
           </article>`
     : "";
 
   const cols = [];
-  const more = posts.slice(1, 7);
-  if (more.length) {
+  for (const cat of categories) {
+    const list = posts.filter((p) => p !== latest && p.category === cat).slice(0, 5);
+    if (!list.length) continue;
+    const zhCat = escapeHtml(CATEGORY_ZH[cat] || cat);
     cols.push(`<section class="col">
-              <h2 class="col-head">Writing</h2>
-              ${more
+              <h2 class="col-head"><a href="categories/${escapeHtml(cat)}.html">${t(escapeHtml(capital(cat)), zhCat)}</a></h2>
+              ${list
                 .map(
                   (p) => `<a class="story"${zh(p)} href="${postHref(p, ".")}">
-                <span class="story-kicker">${escapeHtml(p.category)}</span>
                 <span class="story-title">${escapeHtml(p.title)}</span>
-                <span class="story-date">${shortDate(p.date)} · ${p.minutes} min</span>
+                <span class="story-date">${t(`${shortDate(p.date)} · ${p.minutes} min`, `${zhDay(p.date)} · ${p.minutes} 分鐘`)}</span>
               </a>`
                 )
                 .join("\n              ")}
-              <a class="more" href="blog.html">All writing &rarr;</a>
+              <a class="more" href="categories/${escapeHtml(cat)}.html">${t(`All ${escapeHtml(cat)} posts`, `所有${zhCat}文章`)} &rarr;</a>
             </section>`);
   }
   if (notes.length) {
     cols.push(`<section class="col">
-              <h2 class="col-head">Notes</h2>
+              <h2 class="col-head"><a href="notes.html">${t("Notes", "筆記")}</a></h2>
               ${notes
                 .slice(0, 4)
                 .map(
                   (n) => `<a class="brief"${zh(n)} href="${noteHref(n, ".")}">
-                <span class="brief-date">${escapeHtml(noteTime(n.date))}</span>
+                <span class="brief-date">${noteTimeHtml(n.date)}</span>
                 <span class="brief-text">${escapeHtml(excerpt(n.html, 150))}</span>
-                ${n.quote ? `<span class="brief-link">On &ldquo;${escapeHtml(n.quote.title)}&rdquo;</span>` : ""}
+                ${n.quote ? `<span class="brief-link">${t(`On &ldquo;${escapeHtml(n.quote.title)}&rdquo;`, `關於「${escapeHtml(n.quote.title)}」`)}</span>` : ""}
               </a>`
                 )
                 .join("\n              ")}
-              <a class="more" href="notes.html">All notes &rarr;</a>
+              <a class="more" href="notes.html">${t("All notes", "所有筆記")} &rarr;</a>
             </section>`);
   }
-  const elsewhere = [];
-  if (prSummary && prSummary.total) {
-    elsewhere.push(`<p class="oss">${prSummary.total} merged pull requests to ${prSummary.groups
-      .map((g) => `<a href="pr-wall.html#${escapeHtml(g.owner.toLowerCase())}">${escapeHtml(g.name)}</a>`)
-      .join(", ")
-      .replace(/, ([^,]*)$/, " and $1")}.</p>`);
-  }
-  elsewhere.push(`<p class="topics">${categories.map((c) => `<a href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a>`).join("")}</p>`);
-  cols.push(`<section class="col">
-              <h2 class="col-head">Elsewhere</h2>
-              ${elsewhere.join("\n              ")}
-            </section>`);
 
+  const mottoEn = fill(readFragment("index.html"), { base: "." });
+  const mottoZh = fs.existsSync(`${TEMPLATE_DIR}/index.zh.html`) ? fill(readFragment("index.zh.html"), { base: "." }) : mottoEn;
   writePage("index.html", {
     title: `${SITE_NAME} | Jeff Chung`,
     description: SITE_DESCRIPTION,
     content: `<div class="card-page home">
           <header class="masthead">
             <h1 class="mast-title">Jeff Chung</h1>
-            <p class="dateline"><span>No. ${posts.length}</span><span>${editionText}</span><span>Taipei</span></p>
           </header>
-          <div class="motto">${fill(readFragment("index.html"), { base: "." })}</div>
+          <div class="motto"><div class="ui-en">${mottoEn}</div><div class="ui-zh" lang="zh-Hant">${mottoZh}</div></div>
           ${lead}
           <div class="columns">
             ${cols.join("\n            ")}
@@ -1256,21 +1292,21 @@ sitemapPaths.unshift("");
         </div>`,
     base: ".",
     nav: "home",
-    barTitle: `No. ${posts.length}`,
+    barTitle: t(`No. ${posts.length}`, `第 ${posts.length} 期`),
   });
 }
 
 // Static pages
-for (const [page, title] of [["about", "About"], ["favourites", "Favourites"]]) {
+for (const [page, title, zhTitle] of [["about", "About", "關於"], ["favourites", "Favourites", "收藏"]]) {
   if (!fs.existsSync(`${TEMPLATE_DIR}/${page}.html`)) continue;
   sitemapPaths.push(`${page}.html`);
   writePage(`${page}.html`, {
     title: `${title} | ${SITE_NAME}`,
     description: SITE_DESCRIPTION,
-    content: `<div class="card-page">${sheet({ title, body: fill(readFragment(`${page}.html`), { base: "." }) })}</div>`,
+    content: `<div class="card-page">${sheet({ title: t(title, zhTitle), body: fill(readFragment(`${page}.html`), { base: "." }) })}</div>`,
     base: ".",
     nav: page,
-    barTitle: title,
+    barTitle: t(title, zhTitle),
   });
 }
 
@@ -1284,7 +1320,7 @@ if (guideMd) {
     content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body })}</div>`,
     lang: detectLang(attributes.lang, guideHtml),
     base: ".",
-    barTitle: "Guide",
+    barTitle: t("Guide", "寫作指南"),
   });
 }
 
