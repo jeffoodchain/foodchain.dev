@@ -32,7 +32,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Chiron+Sung+HK:wght@400;700&family=JetBrains+Mono:wght@400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Chiron+Sung+HK:wght@400;700&family=Noto+Serif+TC:wght@600;900&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Caveat:wght@400;600&family=LXGW+WenKai+TC:wght@400&display=swap"
     />
     <link rel="stylesheet" href="{{base}}/styles.css" />
     <link
@@ -42,18 +42,23 @@
   </head>
   <body>
     <div id="shell" data-layout="{{layout}}">
-      <header id="bar">
+      <header id="bar" class="crumbs">
+        <a class="crumb-home" href="{{base}}/"><span class="seal" aria-hidden="true">食</span><span class="crumb-name">foodchain</span><span class="crumb-page">{{barTitle}}</span></a>
+        <nav class="crumb-nav" aria-label="Main">{{navInline}}</nav>
+        <div class="palette" role="group" aria-label="Colours">
+          <button type="button" data-set-palette="paper" title="Paper" aria-label="Paper colours"><span class="sw sw-paper"></span></button>
+          <button type="button" data-set-palette="mist" title="Mist" aria-label="Mist colours"><span class="sw sw-mist"></span></button>
+          <button type="button" data-set-palette="night" title="Night" aria-label="Night colours"><span class="sw sw-night"></span></button>
+        </div>
         <button type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
-        {{back}}
-        <span class="bar-title">{{barTitle}}</span>
       </header>
 
       <aside id="sidebar" aria-label="Site">
         <a class="me" href="{{base}}/">
-          <span class="avatar" aria-hidden="true">JC</span>
-          <span class="me-text"><strong>Jeff Chung</strong><small>foodchain.dev</small></span>
+          <span class="seal" aria-hidden="true">食</span>
+          <span class="me-text"><strong>foodchain</strong><small>Jeff Chung</small></span>
         </a>
         <nav aria-label="Main">
           {{nav}}
@@ -73,12 +78,22 @@
         <div class="content">
           {{content}}
         </div>
-        <footer class="site-foot">
-          <span>foodchain · {{year}}</span>
-          <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a>
-          <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
-          <a href="{{base}}/feed.xml">RSS</a>
+        <footer class="colophon">
+          <div class="rule-double"></div>
+          <p class="colophon-name">foodchain<span class="seal small" aria-hidden="true">食</span></p>
+          <p class="colophon-links">
+            <a href="{{base}}/">Home</a>
+            <a href="{{base}}/blog.html">Writing</a>
+            <a href="{{base}}/notes.html">Notes</a>
+            <a href="{{base}}/archive.html">Archive</a>
+            <a href="{{base}}/feed.xml">RSS</a>
+          </p>
+          <p class="colophon-note">
+            &copy; {{year}} Jeff Chung ·
+            <a href="https://github.com/jeffoodchain" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+            <a href="https://x.com/jeffoodchain" target="_blank" rel="noopener noreferrer">X</a> ·
+            <a href="https://t.me/jeffoodchain" target="_blank" rel="noopener noreferrer">Telegram</a>
+          </p>
         </footer>
       </main>
     </div>
