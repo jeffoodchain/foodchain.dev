@@ -5,6 +5,7 @@ import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import katex from "@traptitech/markdown-it-katex";
 import mark from "markdown-it-mark";
+import { createRequire } from "module";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -45,7 +46,13 @@ const PR_WALL_ORGS = [
 // ---------------------------------------------------------------------------
 // Markdown
 // ---------------------------------------------------------------------------
-const md = new MarkdownIt({ html: true, linkify: true }).use(katex).use(mark);
+// Math: $inline$ and $$display$$ are rendered to HTML by KaTeX at build time.
+// A typo shows as red source text instead of stopping the build.
+const md = new MarkdownIt({ html: true, linkify: true })
+  .use(katex, { throwOnError: false, errorColor: "#af3029" })
+  .use(mark);
+// The KaTeX stylesheet must match the KaTeX version that rendered the HTML
+const KATEX_VERSION = createRequire(createRequire(import.meta.url).resolve("@traptitech/markdown-it-katex"))("katex/package.json").version;
 const { escapeHtml } = md.utils;
 
 function slugifyHeading(text) {
@@ -313,6 +320,10 @@ function renderPage({ title, description, content, base, layout = "single", ogTy
     layout,
     nav: navHtml(nav, base),
     navInline: navInline(nav, base),
+    // KaTeX's stylesheet and fonts load only on pages with math
+    mathCss: content.includes('class="katex')
+      ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${KATEX_VERSION}/dist/katex.min.css" />`
+      : "",
     barTitle: escapeHtml(barTitle || "foodchain.dev"),
     year: String(new Date().getUTCFullYear()),
   });
