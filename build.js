@@ -6,6 +6,7 @@ import hljs from "highlight.js";
 import katex from "@traptitech/markdown-it-katex";
 import mark from "markdown-it-mark";
 import { createRequire } from "module";
+import { fetchPreview } from "./scripts/link-preview.js";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -214,6 +215,7 @@ function slugify(filename) {
 function excerpt(html, max = 160) {
   const text = html
     .replace(/<pre[\s\S]*?<\/pre>/g, " ")
+    .replace(/<span class="mention-card"[^>]*>[\s\S]*?<\/span>/g, "")
     .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, " ")
     .replace(/<\/?(?:a|em|strong|b|i|mark|code|span|sup|sub|small|kbd)\b[^>]*>/g, "")
     .replace(/<[^>]+>/g, " ")
@@ -517,7 +519,7 @@ function linkedPost(post, base) {
 function noteEntry(note, base, { open = false, withDate = false } = {}) {
   const href = noteHref(note, base);
   const p = tpeParts(note.date);
-  const body = note.html.replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
+  const body = atBase(note.html, base).replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
   return `<article class="log-entry" id="${escapeHtml(note.slug)}">
           <a class="log-time" href="${href}" title="${escapeHtml(noteTime(note.date))}"><time datetime="${note.date.toISOString()}">${withDate ? `<span class="lt-day">${p.month.slice(0, 3)} ${p.day}</span>` : ""}${p.time}</time></a>
           <div class="log-main">
@@ -557,7 +559,7 @@ function notesFeed(notes) {
       <link>${SITE_URL}/notes/${n.slug}.html</link>
       <guid>${SITE_URL}/notes/${n.slug}.html</guid>
       <pubDate>${n.date.toUTCString()}</pubDate>
-      <description>${escapeHtml(n.html)}</description>
+      <description>${escapeHtml(atBase(n.html, SITE_URL))}</description>
     </item>`
     )
     .join("\n");
@@ -786,6 +788,179 @@ if (fs.existsSync(NOTES_DIR)) {
   for (const n of notes) if (n.quote) n.quote.notes.push(n);
 }
 
+// ---------------------------------------------------------------------------
+// Mentions and link cards, like Notion
+//   @slug, @category/slug, or a bare link to one of my posts inside a
+//   sentence  -> a mention: the post's title, with a preview card on hover
+//   a link alone on its own line -> a bookmark card. My posts: built from
+//   the post. Other sites: title, description, image and icon read from the
+//   page at build time.
+//   A bare link to another site inside a sentence -> its icon and title.
+// Links to my own pages are written as %%BASE%%/..., filled in per page.
+// ---------------------------------------------------------------------------
+const LINK_CACHE = ".cache/link-previews.json"; // so `pnpm dev` does not refetch on every save
+const OWN_SITE = /^https?:\/\/(?:www\.)?foodchain\.dev(?=\/|$)/i;
+
+function atBase(html, base) {
+  return html.replace(/%%BASE%%/g, base);
+}
+
+function ownPost(href) {
+  const m = String(href)
+    .replace(OWN_SITE, "")
+    .match(/^\/?posts\/([\w-]+)\/([\w.-]+?)(?:\.html)?\/?(?:[?#].*)?$/);
+  return m ? posts.find((p) => p.category === m[1] && p.slug === m[2]) || null : null;
+}
+
+function postByMention(ref) {
+  if (ref.includes("/")) {
+    const [c, s] = ref.split("/");
+    return posts.find((p) => p.category === c && p.slug === s) || null;
+  }
+  const hits = posts.filter((p) => p.slug === ref);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+const decodeAttr = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const isExternal = (href) => /^https?:\/\//i.test(href) && !OWN_SITE.test(href);
+const hostOf = (href) => new URL(href).hostname.replace(/^www\./, "");
+function shortUrl(href) {
+  const u = new URL(href);
+  const rest = (u.pathname + u.search).replace(/\/$/, "");
+  const s = u.hostname.replace(/^www\./, "") + rest;
+  return s.length > 48 ? `${s.slice(0, 47)}…` : s;
+}
+// bare link: the text is the URL itself (linkify, or <url>)
+function isBare(href, text) {
+  const t = decodeAttr(text).trim().replace(/\/$/, "");
+  const h = href.replace(/\/$/, "");
+  return t === h || `http://${t}` === h || `https://${t}` === h;
+}
+
+const zhAttr = (p) => (p.lang === "zh" ? ' lang="zh-Hant"' : "");
+const postDateText = (p) => (p.lang === "zh" ? `${zhDate(p.date)} · ${p.minutes} 分鐘` : `${formatLong(p.date)} · ${p.minutes} min read`);
+const PAGE_ICON = '<svg class="mention-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" /></svg>';
+const favicon = (src, cls) =>
+  src ? `<img class="${cls}" src="${escapeHtml(src)}" alt="" width="16" height="16" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />` : "";
+
+function postMention(p) {
+  return `<a class="mention" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}>${PAGE_ICON}<span class="mention-title">${escapeHtml(p.title)}</span><span class="mention-card" aria-hidden="true"><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.category)} · ${postDateText(p)}</small>${p.description ? `<i>${escapeHtml(p.description)}</i>` : ""}</span></a>`;
+}
+
+function postBookmark(p) {
+  return `<a class="bookmark own" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}><span class="bm-text"><span class="bm-kicker">foodchain · ${escapeHtml(p.category)}</span><span class="bm-title">${escapeHtml(p.title)}</span>${p.description ? `<span class="bm-desc">${escapeHtml(p.description)}</span>` : ""}<span class="bm-url">${postDateText(p)}</span></span></a>`;
+}
+
+function linkMention(href, pv) {
+  const title = pv && pv.title ? (pv.title.length > 70 ? `${pv.title.slice(0, 69)}…` : pv.title) : shortUrl(href);
+  return `<a class="mention ext" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(href)}">${favicon(pv && pv.icon, "mention-favicon")}<span class="mention-title">${escapeHtml(title)}</span></a>`;
+}
+
+function linkBookmark(href, pv, text) {
+  const title = (pv && pv.title) || (isBare(href, text) ? hostOf(href) : decodeAttr(text.replace(/<[^>]+>/g, "")));
+  return `<a class="bookmark" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="bm-text"><span class="bm-title">${escapeHtml(title)}</span>${pv && pv.description ? `<span class="bm-desc">${escapeHtml(pv.description)}</span>` : ""}<span class="bm-url">${favicon(pv && pv.icon, "bm-favicon")}${escapeHtml(shortUrl(href))}</span></span>${pv && pv.image ? `<span class="bm-image"><img src="${escapeHtml(pv.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" /></span>` : ""}</a>`;
+}
+
+// links as markdown-it writes them (external ones open in a new tab)
+const A_OPEN = '<a href="([^"]+)"(?: target="_blank" rel="noopener noreferrer")?>';
+// (the text may hold tags such as <em>, but not another link)
+const BOOKMARK_RE = new RegExp(`<p>\\s*${A_OPEN}((?:(?!<\\/?a\\b)[\\s\\S])*?)<\\/a>\\s*<\\/p>`, "g");
+const INLINE_RE = new RegExp(`${A_OPEN}([^<]*)<\\/a>`, "g");
+
+// External URLs that need a preview: bookmarks, and bare inline links
+function externalLinks(html) {
+  const urls = new Set();
+  for (const m of html.matchAll(BOOKMARK_RE)) if (isExternal(decodeAttr(m[1]))) urls.add(decodeAttr(m[1]));
+  for (const m of html.matchAll(INLINE_RE)) if (isExternal(decodeAttr(m[1])) && isBare(decodeAttr(m[1]), m[2])) urls.add(decodeAttr(m[1]));
+  return urls;
+}
+
+async function loadPreviews(htmls) {
+  const cache = readJson(LINK_CACHE) || {};
+  const wanted = new Set(htmls.flatMap((h) => [...externalLinks(h)]));
+  const missing = [...wanted].filter((u) => !cache[u]);
+  if (missing.length && process.env.OFFLINE !== "1") {
+    const queue = [...missing];
+    const worker = async () => {
+      for (let url; (url = queue.shift()); ) {
+        try {
+          cache[url] = await fetchPreview(url);
+          console.log(`Link preview: ${url}`);
+        } catch (err) {
+          console.warn(`Warning: no preview for ${url} (${err.message})`);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    const kept = Object.fromEntries(Object.entries(cache).filter(([u]) => wanted.has(u)).sort());
+    fs.mkdirSync(path.dirname(LINK_CACHE), { recursive: true });
+    fs.writeFileSync(LINK_CACHE, JSON.stringify(kept, null, 2) + "\n");
+  }
+  return cache;
+}
+
+// Turn links and @mentions into mentions and cards; returns the new HTML and
+// the posts it mentions (so those posts can list the note as a backlink).
+function enrich(html, previews) {
+  const mentioned = new Set();
+  html = html.replace(BOOKMARK_RE, (whole, rawHref, text) => {
+    const href = decodeAttr(rawHref);
+    const p = ownPost(href);
+    if (p) {
+      mentioned.add(p);
+      return postBookmark(p);
+    }
+    return isExternal(href) ? linkBookmark(href, previews[href], text) : whole;
+  });
+  html = html.replace(INLINE_RE, (whole, rawHref, text) => {
+    const href = decodeAttr(rawHref);
+    if (!isBare(href, text)) return whole;
+    const p = ownPost(href);
+    if (p) {
+      mentioned.add(p);
+      return postMention(p);
+    }
+    return isExternal(href) ? linkMention(href, previews[href]) : whole;
+  });
+  // @mentions in text, not inside links, code or math
+  let skip = 0;
+  let mathDepth = 0;
+  html = html
+    .split(/(<[^>]+>)/)
+    .map((part) => {
+      if (part.startsWith("<")) {
+        if (mathDepth) {
+          if (/^<span\b/.test(part)) mathDepth++;
+          else if (part === "</span>") mathDepth--;
+        } else if (/^<span class="katex/.test(part)) mathDepth = 1;
+        else if (/^<(a|code|pre|kbd)\b/.test(part)) skip++;
+        else if (/^<\/(a|code|pre|kbd)>/.test(part)) skip--;
+        return part;
+      }
+      if (skip || mathDepth || !part.includes("@")) return part;
+      return part.replace(/(^|[\s(（「『，、：；])@([A-Za-z0-9_-]+(?:\/[\w-]+(?:\.[\w-]+)*)?)/g, (whole, pre, ref) => {
+        const p = postByMention(ref);
+        if (!p) return whole;
+        mentioned.add(p);
+        return pre + postMention(p);
+      });
+    })
+    .join("");
+  return { html, mentioned };
+}
+
+const guideMd = fs.existsSync("docs/writing-guide.md") ? fm(fs.readFileSync("docs/writing-guide.md", "utf-8")) : null;
+const guideHtml = guideMd ? renderMarkdown(guideMd.body) : "";
+const previews = await loadPreviews([...posts.map((p) => p.html), ...notes.map((n) => n.html), guideHtml]);
+for (const p of posts) p.html = enrich(p.html, previews).html;
+for (const n of notes) {
+  const { html, mentioned } = enrich(n.html, previews);
+  n.html = html;
+  // a note that mentions or cards a post shows up under that post too
+  for (const p of mentioned) if (p !== n.quote && !p.notes.includes(n)) p.notes.push(n);
+}
+for (const p of posts) p.notes.sort((a, b) => b.date - a.date);
+
 // Sidebar counts
 NAV_COUNTS.blog = posts.length;
 NAV_COUNTS.notes = notes.length;
@@ -846,7 +1021,7 @@ for (const post of posts) {
         dek: post.summary ? escapeHtml(post.summary) : "",
         byline,
         toc: tocBlock(post.html),
-        body: post.html,
+        body: atBase(post.html, base),
         lang: post.lang,
         cls: "post",
         after: prevNext(post, base) + backlinks(post, base) + postComments(`posts/${key}`),
@@ -1100,13 +1275,14 @@ for (const [page, title] of [["about", "About"], ["favourites", "Favourites"]]) 
 }
 
 // Writing guide (not linked from the nav, not in the sitemap)
-if (fs.existsSync("docs/writing-guide.md")) {
-  const { attributes, body } = fm(fs.readFileSync("docs/writing-guide.md", "utf-8"));
+if (guideMd) {
+  const { attributes } = guideMd;
+  const body = atBase(enrich(guideHtml, previews).html, ".");
   writePage("guide.html", {
     title: `${attributes.title || "Writing guide"} | ${SITE_NAME}`,
     description: "Formatting examples for foodchain posts.",
-    content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body: renderMarkdown(body) })}</div>`,
-    lang: detectLang(attributes.lang, renderMarkdown(body)),
+    content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body })}</div>`,
+    lang: detectLang(attributes.lang, guideHtml),
     base: ".",
     barTitle: "Guide",
   });
