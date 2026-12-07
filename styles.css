@@ -98,7 +98,7 @@
 
   --ui: "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
   --serif: "Newsreader", "Chiron Sung HK", "Songti TC", "Noto Serif TC", Georgia, serif;
-  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   /* handwriting: Caveat for Latin, LXGW WenKai TC (霞鶩文楷) for Chinese */
   --hand: "Caveat", "LXGW WenKai TC", "Kaiti TC", "BiauKai", cursive;
   /* heavy headlines in Chinese */
