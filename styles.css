@@ -201,38 +201,12 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ */
-/* Shell: one page of newsprint. A bar across the top (seal, name,     */
+/* Shell: one page of newsprint. A bar across the top (the name,     */
 /* sections, colours), the page, and a colophon at the foot.           */
 /* ------------------------------------------------------------------ */
 
 #shell {
   min-height: 100vh;
-}
-
-/* Red name seal, like a chop on the masthead */
-.seal {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  margin-right: 10px;
-  border-radius: 2px;
-  background: var(--accent);
-  color: var(--paper);
-  font-family: var(--display-zh);
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1;
-  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px color-mix(in srgb, var(--paper) 40%, transparent);
-}
-
-.seal.small {
-  width: 24px;
-  height: 24px;
-  margin: 0 0 0 10px;
-  font-size: 12px;
-  vertical-align: 3px;
 }
 
 .crumbs {
@@ -251,11 +225,13 @@ kbd {
   white-space: nowrap;
 }
 
+/* the name, in serif italic */
 .crumb-name {
   font-family: var(--serif);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 .crumb-page {
@@ -318,12 +294,6 @@ kbd {
   padding: 4px 8px 18px;
 }
 
-.me .seal {
-  width: 34px;
-  height: 34px;
-  font-size: 17px;
-}
-
 .me-text {
   display: flex;
   flex-direction: column;
@@ -332,8 +302,9 @@ kbd {
 
 .me-text strong {
   font-family: var(--serif);
-  font-size: 18px;
-  font-weight: 600;
+  font-style: italic;
+  font-size: 20px;
+  font-weight: 400;
 }
 
 .me-text small {
@@ -449,7 +420,7 @@ kbd {
   margin: 0 auto;
 }
 
-/* Colophon: a double rule, the name and seal, a few links */
+/* Colophon: a double rule, the name, a few links */
 .rule-double {
   height: 6px;
   border-top: 3px solid var(--ink);
