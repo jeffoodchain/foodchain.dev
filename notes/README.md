@@ -17,6 +17,8 @@ closes the issue with a link to the note, usually within two minutes.
 - A plain issue titled `note` (or `note: ...`) works too: the body is the
   note, or the rest of the title if the body is empty.
 - Only issues opened by the repository owner become notes.
+- Mention a post with `@slug` (e.g. `@iteration`), or paste a link on its
+  own line to get a preview card (see the writing guide).
 - The note's time is when the issue was opened (Taipei time).
 
 ## From your computer

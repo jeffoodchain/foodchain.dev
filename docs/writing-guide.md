@@ -69,6 +69,31 @@ The GPU hardware is split up into several SIMD groups...
 > I still need to check whether this holds on M-series chips.
 ```
 
+## 提及文章和連結卡片
+
+跟 Notion 一樣：在句子裡寫 `@` 加上文章的檔名，就會變成那篇文章的標題，滑鼠移上去會跳出預覽，例如 @iteration。分類不同但檔名一樣時，寫 `@life/iteration`。直接貼自己文章的網址也可以：https://foodchain.dev/posts/life/after-ethcc.html
+
+連結**單獨一行**的話會變成卡片。自己的文章會顯示分類、標題、摘要和日期：
+
+https://foodchain.dev/posts/tech/dynamic_programming_memo.html
+
+其他網站會在網站更新時抓那個網頁的標題、說明、圖片和小圖示：
+
+https://github.com/jeffoodchain/foodchain.dev
+
+```markdown
+之前寫過 @iteration，這次想補充一點。
+
+https://foodchain.dev/posts/tech/dynamic_programming_memo.html
+
+https://github.com/jeffoodchain/foodchain.dev
+```
+
+- 句子裡貼的其他網站網址，會變成「小圖示 + 網頁標題」。
+- 用 `[文字](網址)` 寫的連結維持一般的連結，不會變卡片。
+- 筆記裡提到或貼了卡片的文章，那篇文章底下的「Notes that link here」也會列出這則筆記。
+- 抓不到預覽的網站（例如 X）會顯示網域和網址的簡單卡片。
+
 ## 數學公式（LaTeX）
 
 文章和筆記都可以直接寫 LaTeX，網站在建置時就用 KaTeX 排好，讀者不用等它載入。
