@@ -1245,8 +1245,7 @@ kbd {
 }
 
 /* Blocks that break the rhythm are padded back onto it (--fit, set by script) */
-.letter-body > :where(pre, figure, .table-wrap, blockquote, .katex-display, pre.mermaid),
-.letter-body > p > .katex-display {
+.letter-body > :where(pre, figure, .table-wrap, blockquote, pre.mermaid) {
   margin-bottom: calc(var(--row) + var(--fit, 0px));
 }
 
@@ -1453,10 +1452,31 @@ kbd {
   font-weight: 600;
 }
 
+/* Display math: centred, scrolls sideways when wider than the column;
+   the paper behind it hides the ruled lines so fractions stay clear */
 .letter-body .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
-  margin-top: 0;
+  margin: 0; /* the paragraph around it keeps the rhythm */
+  padding: 6px 0;
+  background-color: var(--paper);
+  background-image: var(--texture);
+  background-attachment: fixed;
+}
+
+.letter-body .katex {
+  font-size: 1.08em;
+}
+
+.letter-body .katex-display > .katex {
+  display: inline-block;
+  min-width: 100%;
+  font-size: 1.15em;
+}
+
+/* a numbered equation (\tag) keeps room for its number when it scrolls */
+.letter-body .katex-display .katex-html:has(> .tag) {
+  padding-right: 2.5em;
 }
 
 .letter-body pre.mermaid {

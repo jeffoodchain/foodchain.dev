@@ -68,3 +68,52 @@ The GPU hardware is split up into several SIMD groups...
 > [!note]
 > I still need to check whether this holds on M-series chips.
 ```
+
+## 數學公式（LaTeX）
+
+文章和筆記都可以直接寫 LaTeX，網站在建置時就用 KaTeX 排好，讀者不用等它載入。
+
+行內公式用一個 `$` 包起來：格點 $\mathcal{L}(B) = \{ B\mathbf{z} : \mathbf{z} \in \mathbb{Z}^n \}$ 是基底 $B$ 所有整數組合的集合，其中 $\lambda_1(\mathcal{L})$ 是最短的非零向量長度。
+
+獨立一行的公式用 `$$` 上下包起來，會置中，底下的橫線會被遮住：
+
+$$
+\mathcal{L}(\mathbf{b}_1, \dots, \mathbf{b}_n) = \left\{ \sum_{i=1}^{n} z_i \mathbf{b}_i \;\middle|\; z_i \in \mathbb{Z} \right\}
+$$
+
+矩陣、分段函數、對齊、編號都可以：
+
+$$
+B = \begin{pmatrix} 2 & 1 \\ 1 & 3 \end{pmatrix}, \qquad
+F(n) = \begin{cases} n & n \le 1 \\ F(n-1) + F(n-2) & n > 1 \end{cases}
+$$
+
+$$
+\begin{aligned}
+\mathbf{b}_1^* &= \mathbf{b}_1 \\
+\mathbf{b}_i^* &= \mathbf{b}_i - \sum_{j<i} \mu_{ij}\, \mathbf{b}_j^*, \quad \mu_{ij} = \frac{\langle \mathbf{b}_i, \mathbf{b}_j^* \rangle}{\langle \mathbf{b}_j^*, \mathbf{b}_j^* \rangle}
+\end{aligned} \tag{1}
+$$
+
+```markdown
+行內：$\lambda_1(\mathcal{L})$
+
+$$
+\mathcal{L}(B) = \{ B\mathbf{z} : \mathbf{z} \in \mathbb{Z}^n \}
+$$
+
+$$
+\begin{aligned}
+a &= b + c \\
+d &= e
+\end{aligned} \tag{1}
+$$
+```
+
+幾個小提醒：
+
+- `$$` 要單獨一行，上下各空一行。
+- 公式太寬時（手機上常見）可以左右滑動，不會撐破版面。
+- 打錯的地方會顯示成紅色的原始碼，不會讓整個網站建置失敗；發文前看一下預覽就好。
+- 要寫真正的錢字號，用 `\$`。
+- 可以用的指令看 KaTeX 的列表：https://katex.org/docs/supported.html
