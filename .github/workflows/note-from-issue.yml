@@ -1,0 +1,67 @@
+name: Note from issue
+
+# Open an issue with the "Note" template (or any issue titled "note ...")
+# from the GitHub app: it becomes notes/YYYY-MM-DD-HHMM.md, the site is
+# rebuilt, and the issue is closed with a link to the note.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: notes
+  cancel-in-progress: false
+
+jobs:
+  note:
+    # only the site owner's issues become notes
+    if: >-
+      github.event.issue.user.login == github.repository_owner &&
+      (contains(github.event.issue.labels.*.name, 'note') ||
+       startsWith(github.event.issue.title, 'note'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write the note
+        id: note
+        run: node scripts/issue-to-note.js >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push
+        env:
+          FILE: ${{ steps.note.outputs.file }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git commit -m "Note from #$NUMBER"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && break; sleep 5; done
+
+      # pushes made with GITHUB_TOKEN do not start other workflows, so start the deploy here
+      - name: Rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
+
+      - name: Reply and close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          SLUG: ${{ steps.note.outputs.slug }}
+          SKIPPED: ${{ steps.note.outputs.skipped_post }}
+        run: |
+          msg="Posted: https://foodchain.dev/notes/$SLUG.html (live in a minute or two)"
+          if [ -n "$SKIPPED" ]; then msg="$msg"$'\n\n'"Could not find the linked post \"$SKIPPED\", so the note has no link card."; fi
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" --comment "$msg"

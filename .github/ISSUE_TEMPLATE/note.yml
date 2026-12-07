@@ -1,0 +1,17 @@
+name: Note
+description: Post a short note to foodchain.dev/notes (only works for the site owner)
+title: "Note"
+labels: ["note"]
+body:
+  - type: textarea
+    id: note
+    attributes:
+      label: Note
+      description: Markdown works. Pasted images are kept.
+    validations:
+      required: true
+  - type: input
+    id: post
+    attributes:
+      label: Linked post (optional)
+      description: A post to show as a card under the note, e.g. life/iteration or the post's link
