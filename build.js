@@ -280,8 +280,28 @@ function navHtml(active, base) {
   ).join("\n          ");
 }
 
-// layout "read": sidebar + a reading page (posts); "single": sidebar + one card.
-function renderPage({ title, description, content, base, layout = "single", ogType = "website", nav = "", path = "", back = "", barTitle = "", lang = "en" }) {
+// The same links in one line, for the bar across the top of every page
+function navInline(active, base) {
+  return NAV.flat()
+    .map((i) => `<a href="${base}/${i.href}"${i.key === active ? ' class="active" aria-current="page"' : ""}>${i.label}</a>`)
+    .join("");
+}
+
+// Chinese dates in the byline: 二〇二六年十二月七日
+const ZH_DIGITS = "〇一二三四五六七八九";
+function zhNumber(n) {
+  if (n < 10) return ZH_DIGITS[n];
+  const tens = Math.floor(n / 10);
+  return `${tens > 1 ? ZH_DIGITS[tens] : ""}十${n % 10 ? ZH_DIGITS[n % 10] : ""}`;
+}
+function zhDate(date) {
+  if (!isValidDate(date)) return "";
+  const year = String(date.getUTCFullYear()).replace(/\d/g, (d) => ZH_DIGITS[d]);
+  return `${year}年${zhNumber(date.getUTCMonth() + 1)}月${zhNumber(date.getUTCDate())}日`;
+}
+
+// layout "read": a post on the page; "single": any other page.
+function renderPage({ title, description, content, base, layout = "single", ogType = "website", nav = "", path = "", barTitle = "", lang = "en" }) {
   return fill(baseTemplate, {
     htmlLang: htmlLang(lang),
     title: escapeHtml(title),
@@ -292,7 +312,7 @@ function renderPage({ title, description, content, base, layout = "single", ogTy
     canonical: `${SITE_URL}/${path}`,
     layout,
     nav: navHtml(nav, base),
-    back: back ? `<a class="bar-back" href="${base}/${back}" aria-label="Back to the list">&lsaquo;</a>` : "",
+    navInline: navInline(nav, base),
     barTitle: escapeHtml(barTitle || "foodchain.dev"),
     year: String(new Date().getUTCFullYear()),
   });
@@ -316,12 +336,16 @@ function copyDir(src, dest) {
   }
 }
 
-// A sheet of ruled paper: optional meta line, title over a double rule, body.
-function sheet({ meta = "", title, body, after = "", cls = "", toc = "", lang = "" }) {
+// A sheet of ruled paper. The head is a newspaper story's: a red kicker,
+// the headline, a standfirst (dek) and a byline between two hairlines.
+function sheet({ meta = "", kicker = "", title, dek = "", byline = "", body, after = "", cls = "", toc = "", lang = "" }) {
   return `<article class="sheet ${cls}"${lang ? ` lang="${htmlLang(lang)}"` : ""}>
           <header class="sheet-head">
+            ${kicker ? `<p class="kicker">${kicker}</p>` : ""}
             ${meta ? `<p class="sheet-meta">${meta}</p>` : ""}
             <h1 class="sheet-title">${title}</h1>
+            ${dek ? `<p class="dek">${dek}</p>` : ""}
+            ${byline ? `<p class="byline">${byline}</p>` : ""}
           </header>
           ${toc}
           <div class="letter-body">
@@ -781,17 +805,24 @@ function prevNext(post, base) {
     p
       ? `<a class="pn-${rel}" rel="${rel}" href="${postHref(p, base)}"><span class="pn-label">${label}</span><span class="pn-title">${escapeHtml(p.title)}</span></a>`
       : "<span></span>";
+  const zh = post.lang === "zh";
   return `<nav class="prev-next" aria-label="More posts">
-            ${link(older, "prev", "&larr; Older")}
-            ${link(newer, "next", "Newer &rarr;")}
-          </nav>`;
+            ${link(older, "prev", zh ? "&lsaquo; 上一篇" : "&lsaquo; Older")}
+            ${link(newer, "next", zh ? "下一篇 &rsaquo;" : "Newer &rsaquo;")}
+          </nav>
+          <p class="pos">${posts.length - i} / ${posts.length}</p>`;
 }
 
 // Post pages: list pane + reading sheet
 for (const post of posts) {
   const base = "../..";
   const key = `${post.category}/${post.slug}`;
-  const meta = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${escapeHtml(post.category)}</a><span>·</span><time datetime="${isoDate(post.date)}">${formatLong(post.date)}</time><span>·</span><span>${post.minutes} min read</span>`;
+  const zh = post.lang === "zh";
+  const sep = '<span class="sep">·</span>';
+  const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${escapeHtml(post.category)}</a>`;
+  const byline = zh
+    ? `文／Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}閱讀約 ${post.minutes} 分鐘`
+    : `By Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}${post.minutes} min read`;
   const rel = `posts/${post.category}/${post.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
@@ -799,8 +830,10 @@ for (const post of posts) {
     description: post.description,
     content:
       sheet({
-        meta,
+        kicker,
         title: escapeHtml(post.title),
+        dek: post.summary ? escapeHtml(post.summary) : "",
+        byline,
         toc: tocBlock(post.html),
         body: post.html,
         lang: post.lang,
@@ -812,7 +845,6 @@ for (const post of posts) {
     base,
     ogType: "article",
     nav: "blog",
-    back: "blog.html",
     barTitle: "Writing",
   });
 }
@@ -846,7 +878,6 @@ for (const cat of categories) {
     }),
     base: "..",
     nav: "blog",
-    back: "blog.html",
     barTitle: cat,
   });
 }
@@ -867,7 +898,6 @@ for (const note of notes) {
     ogType: "article",
     lang: note.lang,
     nav: "notes",
-    back: "notes.html",
     barTitle: "Notes",
   });
 }
@@ -1029,7 +1059,6 @@ sitemapPaths.unshift("");
     description: SITE_DESCRIPTION,
     content: `<div class="card-page home">
           <header class="masthead">
-            <p class="mast-top"><span>Jeff Chung</span><span>foodchain.dev</span></p>
             <h1 class="mast-title">${SITE_NAME}</h1>
             <p class="dateline"><span>No. ${posts.length}</span><span>${editionText}</span><span>Taipei</span></p>
           </header>
@@ -1041,7 +1070,7 @@ sitemapPaths.unshift("");
         </div>`,
     base: ".",
     nav: "home",
-    barTitle: "foodchain.dev",
+    barTitle: `No. ${posts.length}`,
   });
 }
 
