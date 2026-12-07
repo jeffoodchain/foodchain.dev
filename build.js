@@ -1059,7 +1059,7 @@ sitemapPaths.unshift("");
     description: SITE_DESCRIPTION,
     content: `<div class="card-page home">
           <header class="masthead">
-            <h1 class="mast-title">${SITE_NAME}</h1>
+            <h1 class="mast-title">Jeff Chung</h1>
             <p class="dateline"><span>No. ${posts.length}</span><span>${editionText}</span><span>Taipei</span></p>
           </header>
           <div class="motto">${fill(readFragment("index.html"), { base: "." })}</div>

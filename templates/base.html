@@ -43,7 +43,7 @@
   <body>
     <div id="shell" data-layout="{{layout}}">
       <header id="bar" class="crumbs">
-        <a class="crumb-home" href="{{base}}/"><span class="crumb-name">Jeff Chung</span><span class="crumb-page">{{barTitle}}</span></a>
+        <a class="crumb-home" href="{{base}}/"><span class="seal" aria-hidden="true">食</span><span class="crumb-name">foodchain</span><span class="crumb-page">{{barTitle}}</span></a>
         <nav class="crumb-nav" aria-label="Main">{{navInline}}</nav>
         <div class="palette" role="group" aria-label="Colours">
           <button type="button" data-set-palette="paper" title="Paper" aria-label="Paper colours"><span class="sw sw-paper"></span></button>
@@ -57,7 +57,8 @@
 
       <aside id="sidebar" aria-label="Site">
         <a class="me" href="{{base}}/">
-          <span class="me-text"><strong>Jeff Chung</strong><small>foodchain.dev</small></span>
+          <span class="seal" aria-hidden="true">食</span>
+          <span class="me-text"><strong>foodchain</strong><small>Jeff Chung</small></span>
         </a>
         <nav aria-label="Main">
           {{nav}}
@@ -79,7 +80,7 @@
         </div>
         <footer class="colophon">
           <div class="rule-double"></div>
-          <p class="colophon-name">foodchain</p>
+          <p class="colophon-name">foodchain<span class="seal small" aria-hidden="true">食</span></p>
           <p class="colophon-links">
             <a href="{{base}}/">Home</a>
             <a href="{{base}}/blog.html">Writing</a>
