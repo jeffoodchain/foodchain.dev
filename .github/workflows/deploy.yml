@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # started by the note-from-issue workflow after it adds a note
+  workflow_dispatch:
 
 permissions:
   contents: read
