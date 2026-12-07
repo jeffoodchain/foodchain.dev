@@ -163,6 +163,12 @@ function renderMarkdown(body) {
     if (m) return `<blockquote>\n${m[1]}</p>\n<footer>${m[2].trim()}</footer>\n</blockquote>`;
     return whole;
   });
+
+  // Quotes and margin notes are handwritten; the hand differs for Chinese
+  // and English, so each one is tagged with the language of its own text.
+  html = html.replace(/<(blockquote|aside class="margin-note")>([\s\S]*?)<\/(blockquote|aside)>/g, (whole, open, inner, close) =>
+    `<${open} lang="${htmlLang(detectLang("", inner))}">${inner}</${close}>`
+  );
   return html;
 }
 
@@ -202,6 +208,7 @@ function excerpt(html, max = 160) {
   const text = html
     .replace(/<pre[\s\S]*?<\/pre>/g, " ")
     .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, " ")
+    .replace(/<\/?(?:a|em|strong|b|i|mark|code|span|sup|sub|small|kbd)\b[^>]*>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z#0-9]+;/gi, " ")
     .replace(/\s+/g, " ")
@@ -385,18 +392,19 @@ function writingIndex(list, base, { title = "Writing", desc = "", chips = true }
     .map(([y, ps]) => {
       const items = ps
         .map((p) => {
-          const ym = isValidDate(p.date) ? `${p.date.getUTCFullYear()} · ${pad(p.date.getUTCMonth() + 1)}` : "undated";
-          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-meta"><time datetime="${isoDate(p.date)}">${ym}</time><span>${escapeHtml(p.category)}</span><span>${p.minutes} min</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中</span>' : ""}</span></a></li>`;
+          const md = isValidDate(p.date) ? p.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—";
+          return `<li data-item data-tag="${escapeHtml(p.category)}" data-lang="${p.lang}" data-title="${escapeHtml(p.title.toLowerCase())}"><a class="list-item" href="${postHref(p, base)}"><span class="li-row"><span class="li-title"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span><span class="li-leader" aria-hidden="true"></span><time class="li-date" datetime="${isoDate(p.date)}">${md}</time></span><span class="li-meta"><span>${escapeHtml(p.category)}</span><span>${p.minutes} min read</span>${p.lang === "zh" ? '<span class="li-lang" lang="zh-Hant">中文</span>' : ""}</span></a></li>`;
         })
         .join("\n            ");
-      return `<section class="year-group"><h3>${y}</h3><ul>
+      return `<section class="year-group"><h3><span>${y}</span></h3><ul>
             ${items}
           </ul></section>`;
     })
     .join("\n          ");
   return `<div class="card-page writing">
         <header class="page-intro">
-          <div class="list-title-row"><h1 class="page-title">${escapeHtml(title)}</h1><span class="count">${list.length} ${list.length === 1 ? "post" : "posts"}</span></div>
+          <p class="kicker">Contents · ${list.length} ${list.length === 1 ? "post" : "posts"}</p>
+          <h1 class="page-title">${escapeHtml(title)}</h1>
           ${desc ? `<p class="page-desc">${desc}</p>` : ""}
           <label class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -707,6 +715,7 @@ for (const category of categoryDirs) {
       category,
       html,
       description: attributes.description || excerpt(html),
+      summary: attributes.description ? String(attributes.description) : "",
       minutes: readingMinutes(html),
       lang: detectLang(attributes.lang, html),
       notes: [],
@@ -795,6 +804,7 @@ for (const post of posts) {
         toc: tocBlock(post.html),
         body: post.html,
         lang: post.lang,
+        cls: "post",
         after: prevNext(post, base) + backlinks(post, base) + postComments(`posts/${key}`),
       }) + comments,
     lang: post.lang,
@@ -945,62 +955,89 @@ let prSummary = null;
   });
 }
 
-// Home
+// Home: a newspaper front page. Masthead and dateline, the latest post as
+// the lead story, then columns for more writing, notes and the rest.
 sitemapPaths.unshift("");
 {
   const latest = posts[0];
-  const sections = [];
-  if (latest) {
-    sections.push(`<section class="home-sec">
-            <h2 class="label-serif">Latest</h2>
-            <a class="latest" href="${postHref(latest, ".")}">
-              <span class="latest-title">${escapeHtml(latest.title)}</span>
-              <span class="latest-meta">${escapeHtml(latest.category)} · ${formatLong(latest.date)} · ${latest.minutes} min read</span>
-              <span class="latest-excerpt">${escapeHtml(latest.description)}</span>
-            </a>
-          </section>`);
+  const edition = [latest && latest.date, notes[0] && notes[0].date].filter(isValidDate).sort((a, b) => b - a)[0];
+  const editionText = edition
+    ? new Intl.DateTimeFormat("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: TPE }).format(edition)
+    : "";
+  const shortDate = (d) => (isValidDate(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Undated");
+  const zh = (x) => (x.lang === "zh" ? ' lang="zh-Hant"' : "");
+
+  const lead = latest
+    ? `<article class="lead"${zh(latest)}>
+            <p class="kicker"><a href="categories/${escapeHtml(latest.category)}.html">${escapeHtml(latest.category)}</a></p>
+            <h2 class="lead-title"><a href="${postHref(latest, ".")}">${escapeHtml(latest.title)}</a></h2>
+            ${latest.summary ? `<p class="standfirst">${escapeHtml(latest.summary)}</p>` : ""}
+            <p class="byline">By Jeff Chung · <time datetime="${isoDate(latest.date)}">${formatLong(latest.date)}</time> · ${latest.minutes} min read</p>
+            <div class="lead-body"><p>${escapeHtml(excerpt(latest.html, 520))}</p></div>
+            <a class="more" href="${postHref(latest, ".")}">Continue reading &rarr;</a>
+          </article>`
+    : "";
+
+  const cols = [];
+  const more = posts.slice(1, 7);
+  if (more.length) {
+    cols.push(`<section class="col">
+              <h2 class="col-head">Writing</h2>
+              ${more
+                .map(
+                  (p) => `<a class="story"${zh(p)} href="${postHref(p, ".")}">
+                <span class="story-kicker">${escapeHtml(p.category)}</span>
+                <span class="story-title">${escapeHtml(p.title)}</span>
+                <span class="story-date">${shortDate(p.date)} · ${p.minutes} min</span>
+              </a>`
+                )
+                .join("\n              ")}
+              <a class="more" href="blog.html">All writing &rarr;</a>
+            </section>`);
   }
   if (notes.length) {
-    sections.push(`<section class="home-sec">
-            <h2 class="label-serif">Notes</h2>
-            <div class="log compact">
-              ${notes.slice(0, 2).map((n) => noteEntry(n, ".", { withDate: true })).join("\n              ")}
-            </div>
-            <a class="more" href="notes.html">All notes &rarr;</a>
-          </section>`);
-  }
-  sections.push(`<section class="home-sec">
-            <h2 class="label-serif">Writing</h2>
-            <ul class="ym-list">
-              ${posts
-                .slice(latest ? 1 : 0, 7)
-                .map((p) => `<li><time datetime="${isoDate(p.date)}">${isValidDate(p.date) ? `${p.date.getUTCFullYear()} · ${pad(p.date.getUTCMonth() + 1)}` : "undated"}</time><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></li>`)
+    cols.push(`<section class="col">
+              <h2 class="col-head">Notes</h2>
+              ${notes
+                .slice(0, 4)
+                .map(
+                  (n) => `<a class="brief"${zh(n)} href="${noteHref(n, ".")}">
+                <span class="brief-date">${escapeHtml(noteTime(n.date))}</span>
+                <span class="brief-text">${escapeHtml(excerpt(n.html, 150))}</span>
+                ${n.quote ? `<span class="brief-link">On &ldquo;${escapeHtml(n.quote.title)}&rdquo;</span>` : ""}
+              </a>`
+                )
                 .join("\n              ")}
-            </ul>
-            <a class="more" href="blog.html">All writing &rarr;</a>
-          </section>`);
-  sections.push(`<section class="home-sec">
-            <h2 class="label-serif">Topics</h2>
-            <p class="topics">${categories.map((c) => `<a href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a> <span>${posts.filter((p) => p.category === c).length}</span>`).join("")}</p>
-          </section>`);
-  if (prSummary && prSummary.total) {
-    sections.push(`<section class="home-sec">
-            <h2 class="label-serif">Open source</h2>
-            <p class="oss">${prSummary.total} merged pull requests to ${prSummary.groups
-              .map((g) => `<a href="pr-wall.html#${escapeHtml(g.owner.toLowerCase())}">${escapeHtml(g.name)}</a>`)
-              .join(", ")
-              .replace(/, ([^,]*)$/, " and $1")}.</p>
-          </section>`);
+              <a class="more" href="notes.html">All notes &rarr;</a>
+            </section>`);
   }
+  const elsewhere = [];
+  if (prSummary && prSummary.total) {
+    elsewhere.push(`<p class="oss">${prSummary.total} merged pull requests to ${prSummary.groups
+      .map((g) => `<a href="pr-wall.html#${escapeHtml(g.owner.toLowerCase())}">${escapeHtml(g.name)}</a>`)
+      .join(", ")
+      .replace(/, ([^,]*)$/, " and $1")}.</p>`);
+  }
+  elsewhere.push(`<p class="topics">${categories.map((c) => `<a href="categories/${escapeHtml(c)}.html">${escapeHtml(c)}</a>`).join("")}</p>`);
+  cols.push(`<section class="col">
+              <h2 class="col-head">Elsewhere</h2>
+              ${elsewhere.join("\n              ")}
+            </section>`);
+
   writePage("index.html", {
     title: `${SITE_NAME} | Jeff Chung`,
     description: SITE_DESCRIPTION,
     content: `<div class="card-page home">
-          <header class="home-hello">
-            <h1>Jeff Chung</h1>
-            <div class="hello-body">${fill(readFragment("index.html"), { base: "." })}</div>
+          <header class="masthead">
+            <p class="mast-top"><span>Jeff Chung</span><span>foodchain.dev</span></p>
+            <h1 class="mast-title">${SITE_NAME}</h1>
+            <p class="dateline"><span>No. ${posts.length}</span><span>${editionText}</span><span>Taipei</span></p>
           </header>
-          ${sections.join("\n          ")}
+          <div class="motto">${fill(readFragment("index.html"), { base: "." })}</div>
+          ${lead}
+          <div class="columns">
+            ${cols.join("\n            ")}
+          </div>
         </div>`,
     base: ".",
     nav: "home",

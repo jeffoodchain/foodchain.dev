@@ -33,7 +33,7 @@ lang: zh        # 或 en
 
 ## 引言
 
-一般的 `>` 引言會變成一張貼了紙膠帶的便條紙。最後一行用 `--` 開頭，就會變成右下角的出處。
+一般的 `>` 引言會變成鋼筆手寫字，像抄在筆記本橫線上的句子（英文用 Caveat、中文用霞鶩文楷）。最後一行用 `--` 開頭，就會變成右下角的出處。
 
 > In a world of scarcity, we treasure tools.
 > In a world of abundance, we treasure taste.
@@ -49,7 +49,7 @@ lang: zh        # 或 en
 
 ## 旁註（comment）
 
-在段落下面寫 `> [!note]`，這段註解會變成一張小紙條，貼在那個段落的右下方。
+在段落下面寫 `> [!note]`，這段註解會變成手寫的旁註：寬螢幕寫在那個段落右邊的空白處，窄螢幕是段落下方的一張小紙條。
 
 The GPU hardware is split up into several SIMD groups. If the execution width is 32 and the maximum threads per threadgroup is 512, there are 16 of these SIMD groups, and each can run 32 threads at a time.
 
