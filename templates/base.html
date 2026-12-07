@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{htmlLang}}" data-palette="paper">
+<html lang="{{htmlLang}}" data-palette="mist">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -22,10 +22,15 @@
       (function () {
         var p = null;
         try { p = localStorage.getItem("palette"); } catch (e) {}
-        if (p !== "paper" && p !== "mist" && p !== "night") {
-          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "paper";
+        if (p !== "mist" && p !== "night") {
+          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "mist";
         }
         document.documentElement.setAttribute("data-palette", p);
+        // Interface language: saved choice, else the browser's
+        var ui = null;
+        try { ui = localStorage.getItem("ui"); } catch (e) {}
+        if (ui !== "zh" && ui !== "en") ui = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+        document.documentElement.setAttribute("data-ui", ui);
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,8 +47,8 @@
       <header id="bar" class="crumbs">
         <a class="crumb-home" href="{{base}}/"><span class="seal" aria-hidden="true">食</span><span class="crumb-name">foodchain</span><span class="crumb-page">{{barTitle}}</span></a>
         <nav class="crumb-nav" aria-label="Main">{{navInline}}</nav>
+        <button type="button" class="ui-toggle" data-ui-toggle aria-label="Switch language / 切換語言"><span class="ui-en" lang="zh-Hant">中文</span><span class="ui-zh">EN</span></button>
         <div class="palette" role="group" aria-label="Colours">
-          <button type="button" data-set-palette="paper" title="Paper" aria-label="Paper colours"><span class="sw sw-paper"></span></button>
           <button type="button" data-set-palette="mist" title="Mist" aria-label="Mist colours"><span class="sw sw-mist"></span></button>
           <button type="button" data-set-palette="night" title="Night" aria-label="Night colours"><span class="sw sw-night"></span></button>
         </div>
@@ -62,10 +67,10 @@
         </nav>
         <div class="sidebar-foot">
           <div class="palette" role="group" aria-label="Colours">
-            <button type="button" data-set-palette="paper" title="Paper" aria-label="Paper colours"><span class="sw sw-paper"></span></button>
             <button type="button" data-set-palette="mist" title="Mist" aria-label="Mist colours"><span class="sw sw-mist"></span></button>
             <button type="button" data-set-palette="night" title="Night" aria-label="Night colours"><span class="sw sw-night"></span></button>
           </div>
+          <button type="button" class="ui-toggle" data-ui-toggle aria-label="Switch language / 切換語言"><span class="ui-en" lang="zh-Hant">中文</span><span class="ui-zh">EN</span></button>
           <a class="rss" href="{{base}}/feed.xml">RSS</a>
         </div>
       </aside>
@@ -79,10 +84,10 @@
           <div class="rule-double"></div>
           <p class="colophon-name">foodchain<span class="seal small" aria-hidden="true">食</span></p>
           <p class="colophon-links">
-            <a href="{{base}}/">Home</a>
-            <a href="{{base}}/blog.html">Writing</a>
-            <a href="{{base}}/notes.html">Notes</a>
-            <a href="{{base}}/archive.html">Archive</a>
+            <a href="{{base}}/"><span class="ui-en">Home</span><span class="ui-zh" lang="zh-Hant">首頁</span></a>
+            <a href="{{base}}/blog.html"><span class="ui-en">Writing</span><span class="ui-zh" lang="zh-Hant">文章</span></a>
+            <a href="{{base}}/notes.html"><span class="ui-en">Notes</span><span class="ui-zh" lang="zh-Hant">筆記</span></a>
+            <a href="{{base}}/archive.html"><span class="ui-en">Archive</span><span class="ui-zh" lang="zh-Hant">彙整</span></a>
             <a href="{{base}}/feed.xml">RSS</a>
           </p>
           <p class="colophon-note">
@@ -100,7 +105,7 @@
         var root = document.documentElement;
 
         // ---- colour schemes ----
-        function current() { return root.getAttribute("data-palette") || "paper"; }
+        function current() { return root.getAttribute("data-palette") || "mist"; }
         function giscusTheme() { return current() === "night" ? "noborder_dark" : "noborder_light"; }
         function syncPalette() {
           document.querySelectorAll("[data-set-palette]").forEach(function (b) {
@@ -121,6 +126,27 @@
         });
         syncPalette();
 
+        // ---- interface language: 中文 / EN ----
+        // Every bit of the site's own text is in the page twice (.ui-en /
+        // .ui-zh) and CSS shows one; placeholders and messages are swapped here.
+        var refilters = [];
+        function uiLang() { return root.getAttribute("data-ui") === "zh" ? "zh" : "en"; }
+        function syncUi() {
+          document.querySelectorAll("[data-placeholder-" + uiLang() + "]").forEach(function (el) {
+            el.setAttribute("placeholder", el.getAttribute("data-placeholder-" + uiLang()));
+          });
+        }
+        document.querySelectorAll("[data-ui-toggle]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var next = uiLang() === "zh" ? "en" : "zh";
+            root.setAttribute("data-ui", next);
+            try { localStorage.setItem("ui", next); } catch (e) {}
+            syncUi();
+            refilters.forEach(function (f) { f(); });
+          });
+        });
+        syncUi();
+
         // ---- navigation drawer on small screens ----
         var menu = document.getElementById("menu-btn");
         var sidebar = document.getElementById("sidebar");
@@ -134,22 +160,11 @@
         scrim.addEventListener("click", function () { setMenu(false); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
 
-        // ---- filters: language switch, topic / tag chips, search ----
+        // ---- filters: language, topic / tag chips, search ----
         // Each [data-filter-target] is filtered by every group that names it;
         // a group filters on data-<data-filter-attr> (default "tag").
-        // The language choice is shared across pages for this visit, and
-        // blog.html#zh / #en pick it from a link.
-        function hashLang() {
-          var h = location.hash.slice(1);
-          return h === "zh" || h === "en" ? h : null;
-        }
-        function savedLang() {
-          var v = hashLang();
-          if (v !== null) return v;
-          try { v = sessionStorage.getItem("lang"); } catch (e) {}
-          return v === "zh" || v === "en" ? v : "";
-        }
-        var filterSetters = [];
+        // Posts are always filtered by the 中文 / EN choice above: English
+        // shows the English posts, 中文 the Chinese ones.
         document.querySelectorAll("[data-filter-target]").forEach(function (target) {
           var name = target.getAttribute("data-filter-target");
           var groups = document.querySelectorAll('[data-filter-group="' + name + '"]');
@@ -157,6 +172,7 @@
           var search = searchId ? document.getElementById(searchId) : null;
           var state = {};
           function apply() {
+            state.lang = uiLang();
             var q = search ? search.value.trim().toLowerCase() : "";
             var shown = 0;
             target.querySelectorAll("[data-item]").forEach(function (el) {
@@ -173,7 +189,8 @@
             var empty = target.querySelector("[data-msg]");
             if (empty && target.querySelector("[data-item]")) {
               var only = state.lang && !q && !state.tag;
-              empty.textContent = empty.getAttribute(only ? "data-msg-" + state.lang : "data-msg");
+              var key = only ? "data-msg-" + state.lang : "data-msg";
+              empty.textContent = (uiLang() === "zh" && empty.getAttribute(key + "-ui-zh")) || empty.getAttribute(key);
               empty.hidden = shown > 0;
             }
           }
@@ -190,38 +207,13 @@
             group.addEventListener("click", function (e) {
               var chip = e.target.closest(".chip");
               if (!chip) return;
-              var value = chip.getAttribute("data-filter");
-              select(group, value);
-              if (group.getAttribute("data-filter-attr") === "lang") {
-                try { sessionStorage.setItem("lang", value); } catch (err) {}
-                if (hashLang() !== null) history.replaceState(null, "", location.pathname + location.search);
-                markLangLinks(value);
-              }
+              select(group, chip.getAttribute("data-filter"));
               apply();
             });
           });
-          function setLang(value) {
-            groups.forEach(function (g) { if (g.getAttribute("data-filter-attr") === "lang") select(g, value); });
-            apply();
-          }
-          filterSetters.push(setLang);
-          setLang(savedLang());
+          refilters.push(apply);
+          apply();
           if (search) search.addEventListener("input", apply);
-        });
-        // sidebar: highlight 中文 / English while that language is picked
-        function markLangLinks(value) {
-          document.querySelectorAll("[data-lang-link]").forEach(function (a) {
-            a.classList.toggle("is-on", filterSetters.length > 0 && a.getAttribute("data-lang-link") === value);
-          });
-        }
-        markLangLinks(savedLang());
-        window.addEventListener("hashchange", function () {
-          var v = hashLang();
-          if (v === null) return;
-          try { sessionStorage.setItem("lang", v); } catch (e) {}
-          filterSetters.forEach(function (f) { f(v); });
-          markLangLinks(v);
-          setMenu(false);
         });
 
         // ---- keys: "/" search, j / k older / newer post ----
@@ -286,7 +278,7 @@
           [["repo", d.repo], ["repo-id", d.repoId], ["category", d.category], ["category-id", d.categoryId],
            ["mapping", "specific"], ["term", host.getAttribute("data-term")], ["strict", "1"],
            ["reactions-enabled", "1"], ["emit-metadata", "0"], ["input-position", "top"],
-           ["lang", (root.getAttribute("lang") || "").indexOf("zh") === 0 ? "zh-TW" : "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
+           ["lang", uiLang() === "zh" ? "zh-TW" : "en"], ["loading", "lazy"], ["theme", giscusTheme()]]
             .forEach(function (kv) { s.setAttribute("data-" + kv[0], kv[1]); });
           host.appendChild(s);
         }
