@@ -8,17 +8,17 @@
 /* Colour schemes (html[data-palette])                                 */
 /* ------------------------------------------------------------------ */
 
-/* Paper: warm cream, the site's own colours (default) */
+/* Paper: warm beige paper with grain and fibres (default) */
 :root,
 :root[data-palette="paper"] {
-  --paper: #fffcf0;
-  --paper-2: #f7f3e3;
-  --ink: #1c1b1a;
-  --ink-2: #403e3c;
-  --muted: #6f6e69;
-  --faint: #b7b5ac;
-  --rule: #e6e4d9;
-  --line: #e4dfcb;
+  --paper: #f2ecdf;
+  --paper-2: #ebe4d4;
+  --ink: #26231f;
+  --ink-2: #433f39;
+  --muted: #6f6a61;
+  --faint: #b3ab9c;
+  --rule: #ddd5c4;
+  --line: #d9d0bd;
   --accent: #af3029;
   --margin: rgba(175, 48, 41, 0.35);
   --hl: #f3d97a;
@@ -51,18 +51,19 @@
   --tag-4: #2f6db5;
   --tag-5: #7a8691;
   color-scheme: light;
+  --texture: var(--grain), var(--light);
 }
 
 /* Night: warm dark */
 :root[data-palette="night"] {
-  --paper: #15140f;
-  --paper-2: #1d1c17;
+  --paper: #1d1b18;
+  --paper-2: #24221e;
   --ink: #e6e4d9;
   --ink-2: #cecdc3;
   --muted: #9f9d96;
   --faint: #575653;
-  --rule: #2c2b26;
-  --line: #2b2a24;
+  --rule: #33302a;
+  --line: #302d27;
   --accent: #e8705f;
   --margin: rgba(232, 112, 95, 0.35);
   --hl: rgba(173, 131, 1, 0.55);
@@ -73,9 +74,20 @@
   --tag-4: #5abdac;
   --tag-5: #878580;
   color-scheme: dark;
+  /* dark paper: grain only, no fibres or light */
+  --texture: var(--grain);
 }
 
 :root {
+  /* Paper texture, all CSS: fine grain (paper roughness) and long streaks
+     (fibres), both SVG feTurbulence noise. Grain: baseFrequency = size,
+     opacity = depth. Fibres: ".008 .09" = horizontal / vertical frequency. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .26 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .09' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .5 -.05'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)' opacity='.22'/%3E%3C/svg%3E");
+  /* lighter at the top, a little darker at the bottom */
+  --light: radial-gradient(ellipse 120% 70% at 50% 0%, rgba(255, 255, 255, 0.35), transparent 70%),
+    radial-gradient(ellipse 140% 80% at 50% 110%, rgba(110, 80, 40, 0.12), transparent 60%);
+  --texture: var(--grain), var(--fibre), var(--light);
   --desk: color-mix(in srgb, var(--paper-2) 70%, var(--rule));
   --hover: color-mix(in srgb, var(--ink) 5%, var(--paper));
   --selected: color-mix(in srgb, var(--accent) 12%, var(--paper));
@@ -107,8 +119,12 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Every surface is the same textured paper; the texture stays put while
+   the page scrolls over it, like the sheet under the text. */
 body {
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--texture);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--ui);
   font-size: 15px;
@@ -199,7 +215,9 @@ kbd {
   flex-direction: column;
   padding: 22px 14px 16px;
   border-right: 1px solid var(--rule);
-  background: var(--paper-2);
+  background-color: var(--paper-2);
+  background-image: var(--texture);
+  background-attachment: fixed;
 }
 
 .me {
@@ -326,9 +344,9 @@ kbd {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
-.sw-paper { background: linear-gradient(135deg, #fffcf0 50%, #af3029 50%); }
+.sw-paper { background: linear-gradient(135deg, #f2ecdf 50%, #af3029 50%); }
 .sw-mist { background: linear-gradient(135deg, #f8fafb 50%, #2f6db5 50%); }
-.sw-night { background: linear-gradient(135deg, #15140f 50%, #e8705f 50%); }
+.sw-night { background: linear-gradient(135deg, #1d1b18 50%, #e8705f 50%); }
 
 .rss {
   font-size: 12.5px;
@@ -340,11 +358,13 @@ kbd {
 }
 
 #detail {
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--texture);
+  background-attachment: fixed;
 }
 
 #shell[data-layout="single"] #detail {
-  background: var(--desk);
+  background-color: var(--desk);
 }
 
 .content {
@@ -360,7 +380,8 @@ kbd {
   margin: 0 auto;
   padding: 44px 48px 48px;
   border-radius: 10px;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--texture);
   box-shadow: 0 0 0 1px var(--rule), 0 12px 32px -18px var(--shadow);
 }
 
