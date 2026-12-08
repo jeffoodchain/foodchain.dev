@@ -1,5 +1,5 @@
 ---
-title: Leetcode
+title: Sorting methods in Golang
 date: 2026-12-08
 category: tech
 lang: en
