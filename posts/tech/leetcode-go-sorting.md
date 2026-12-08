@@ -1,5 +1,5 @@
 ---
-title: Leetcode
+title: Sorting methods in Golang
 date: 2026-12-08
 category: tech
 lang: en
@@ -7,7 +7,7 @@ lang: en
 
 I’ve been working on Leetcode problems recently, and I use Golang as my main language to work on them.
 
-This is a leetcode/basic/language series, and I will sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by Googling, Searching on StackOverflows, and Testing on my terminal.
+This is a leetcode/basic/language series, and I will sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by [==Googling, Searching on StackOverflows, and Testing on my terminal==](../life/ten-thousand-iterations.html).
 
 I don’t really like to categorise them as “Leetcode problems” but whatever) .
 
