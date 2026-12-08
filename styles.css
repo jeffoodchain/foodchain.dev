@@ -891,6 +891,14 @@ kbd {
 }
 
 @supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+  /* A one-line first paragraph still makes room for the big letter,
+     so it never hangs into a quote or picture below (whole rows keep the ruling) */
+  .sheet.post .letter-body > p:first-of-type {
+    min-height: calc(var(--row) * 3);
+  }
+  .sheet.post:lang(zh) .letter-body > p:first-of-type {
+    min-height: calc(var(--row) * 2);
+  }
   .sheet.post .letter-body > p:first-of-type::first-letter {
     -webkit-initial-letter: 3;
     initial-letter: 3;
@@ -1222,19 +1230,20 @@ kbd {
   background-image: var(--texture);
   background-attachment: fixed;
   text-align: center;
-  font-family: var(--serif);
+  font-family: "Cormorant Garamond", var(--serif);
   font-style: italic;
-  font-size: 24px;
+  font-weight: 500;
+  font-size: 27px;
   line-height: var(--row);
   color: var(--ink);
 }
 
 .letter-body blockquote:lang(zh) {
-  font-family: var(--display-zh);
+  font-family: "Chiron Sung HK", var(--serif);
   font-style: normal;
-  font-weight: 600;
-  font-size: 20px;
-  letter-spacing: 0.04em;
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.06em;
 }
 
 .letter-body blockquote p {
@@ -1274,7 +1283,9 @@ kbd {
 
 .letter-body blockquote footer {
   display: block;
+  font-family: var(--serif);
   font-style: normal;
+  font-weight: 400;
   font-size: 15px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -2641,10 +2652,10 @@ kbd {
     font-size: 15px;
   }
   .letter-body blockquote {
-    font-size: 21px;
+    font-size: 24px;
   }
   .letter-body blockquote:lang(zh) {
-    font-size: 18px;
+    font-size: 19px;
   }
   .prev-next {
     grid-template-columns: minmax(0, 1fr);
