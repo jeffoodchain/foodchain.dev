@@ -875,6 +875,11 @@ kbd {
   color: var(--ink-2);
 }
 
+/* Lines break only between the parts, never inside "5 分鐘" */
+.byline .part {
+  white-space: nowrap;
+}
+
 .byline .sep {
   margin: 0 0.6em;
   color: var(--faint);
@@ -1600,6 +1605,7 @@ kbd {
 .motto {
   max-width: 38rem;
   margin: 14px auto 0;
+  text-wrap: balance; /* no lone word on the last line */
   text-align: center;
   font-family: var(--serif);
   font-style: italic;

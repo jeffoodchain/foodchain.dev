@@ -14,10 +14,10 @@ import { fetchPreview } from "./scripts/link-preview.js";
 const POSTS_DIR = "posts";
 const DIST_DIR = "dist";
 const TEMPLATE_DIR = "templates";
-const SITE_NAME = "foodchain";
+const SITE_NAME = "Fu-Chuan Chung";
 const SITE_URL = "https://foodchain.dev";
 const SITE_DESCRIPTION =
-  "Jeff Chung's personal blog: notes about tech, thoughts about life, and what I love.";
+  "Fu-Chuan Chung's personal blog: my life, my thoughts, and tech.";
 
 // PR wall: public pull requests authored by this GitHub user.
 const GITHUB_USER = "jeffoodchain";
@@ -592,9 +592,9 @@ function notesFeed(notes) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>${SITE_NAME} notes</title>
+    <title>${SITE_NAME} · notes</title>
     <link>${SITE_URL}/notes.html</link>
-    <description>Short notes from Jeff Chung</description>
+    <description>Short notes from ${SITE_NAME}</description>
     <language>en</language>
 ${items}
   </channel>
@@ -628,7 +628,7 @@ function normalizePr(item) {
 async function fetchPrsFromGitHub() {
   const headers = {
     Accept: "application/vnd.github+json",
-    "User-Agent": `${SITE_NAME}-build`,
+    "User-Agent": "personal-blog-build",
   };
   // A token raises the rate limit; public search also works without one.
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
@@ -874,7 +874,7 @@ function postMention(p) {
 }
 
 function postBookmark(p) {
-  return `<a class="bookmark own" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}><span class="bm-text"><span class="bm-kicker">foodchain · ${escapeHtml(p.category)}</span><span class="bm-title">${escapeHtml(p.title)}</span>${p.description ? `<span class="bm-desc">${escapeHtml(p.description)}</span>` : ""}<span class="bm-url">${postDateText(p)}</span></span></a>`;
+  return `<a class="bookmark own" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}><span class="bm-text"><span class="bm-kicker">${SITE_NAME} · ${escapeHtml(p.category)}</span><span class="bm-title">${escapeHtml(p.title)}</span>${p.description ? `<span class="bm-desc">${escapeHtml(p.description)}</span>` : ""}<span class="bm-url">${postDateText(p)}</span></span></a>`;
 }
 
 function linkMention(href, pv) {
@@ -1032,8 +1032,8 @@ for (const post of posts) {
   const sep = '<span class="sep">·</span>';
   const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${catLabel(post.category)}</a>`;
   const byline = zh
-    ? `文／Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}閱讀約 ${post.minutes} 分鐘`
-    : `By Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}${post.minutes} min read`;
+    ? `<span class="part">文／鍾富全</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}<span class="part">閱讀約 ${post.minutes} 分鐘</span>`
+    : `<span class="part">By ${SITE_NAME}</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}<span class="part">${post.minutes} min read</span>`;
   const rel = `posts/${post.category}/${post.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
@@ -1106,7 +1106,7 @@ for (const note of notes) {
   const rel = `notes/${note.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
-    title: `${note.plain.slice(0, 60)} | ${SITE_NAME} notes`,
+    title: `${note.plain.slice(0, 60)} | ${SITE_NAME} · notes`,
     description: note.plain,
     content: `<div class="card-page">
           <div class="log">
@@ -1126,7 +1126,7 @@ for (const note of notes) {
   sitemapPaths.push("notes.html");
   writePage("notes.html", {
     title: `Notes | ${SITE_NAME}`,
-    description: "Short notes from Jeff Chung.",
+    description: `Short notes from ${SITE_NAME}.`,
     content: `<div class="card-page">
           <header class="page-intro">
             <h1 class="page-title">${t("Notes", "筆記")}</h1>
@@ -1307,11 +1307,11 @@ sitemapPaths.unshift("");
   const mottoEn = fill(readFragment("index.html"), { base: "." });
   const mottoZh = fs.existsSync(`${TEMPLATE_DIR}/index.zh.html`) ? fill(readFragment("index.zh.html"), { base: "." }) : mottoEn;
   writePage("index.html", {
-    title: `${SITE_NAME} | Jeff Chung`,
+    title: SITE_NAME,
     description: SITE_DESCRIPTION,
     content: `<div class="card-page home">
           <header class="masthead">
-            <h1 class="mast-title">Jeff Chung</h1>
+            <h1 class="mast-title">${SITE_NAME}</h1>
             <div class="motto"><div class="ui-en">${mottoEn}</div><div class="ui-zh" lang="zh-Hant">${mottoZh}</div></div>
           </header>
           ${feature}
@@ -1348,7 +1348,7 @@ if (guideMd) {
   const body = atBase(enrich(guideHtml, previews).html, ".");
   writePage("guide.html", {
     title: `${attributes.title || "Writing guide"} | ${SITE_NAME}`,
-    description: "Formatting examples for foodchain posts.",
+    description: "Formatting examples for posts on this site.",
     content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body })}</div>`,
     lang: detectLang(attributes.lang, guideHtml),
     base: ".",
