@@ -153,7 +153,7 @@ This repo is a template that integrates `metal-rs` and building script, enable u
 
 **Compile**
 
-To execute the kernel, we have to compile the metal shaders into `.metallib` file, which is the binary of the code. This process is completed in the cargo building process (see [two-array-addition/build.rs](https://github.com/FoodChain1028/metal-playground/blob/main/two-array-addition/build.rs)). Therefore, by running `cargo build`, the `shaders.metallib` will be generated in the build folder.
+To execute the kernel, we have to compile the metal shaders into `.metallib` file, which is the binary of the code. This process is completed in the cargo building process (see [two-array-addition/build.rs](https://github.com/jeffoodchain/metal-playground/blob/main/two-array-addition/build.rs)). Therefore, by running `cargo build`, the `shaders.metallib` will be generated in the build folder.
 
 **Executing Kernel**
 
