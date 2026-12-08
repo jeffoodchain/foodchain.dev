@@ -1028,7 +1028,7 @@ for (const post of posts) {
   const base = "../..";
   const key = `${post.category}/${post.slug}`;
   const zh = post.lang === "zh";
-  const sep = '<span class="sep">·</span>';
+  const sep = '<span class="sep">·</span><wbr>'; // <wbr>: the line may break after a dot
   const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${catLabel(post.category)}</a>`;
   const byline = zh
     ? `<span class="part">文／鍾富全</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}<span class="part">閱讀約 ${post.minutes} 分鐘</span>`
