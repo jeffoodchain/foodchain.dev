@@ -7,31 +7,33 @@ lang: en
 
 I’ve been working on Leetcode problems recently, and I use Golang as my main language to work on them.
 
-This is a leetcode/basic/language series, and I will sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by [==Googling, Searching on StackOverflows, and Testing on my terminal==](../life/ten-thousand-iterations.html).
+This is a leetcode/basic/language series, and I will be sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by [==Googling, Searching on StackOverflow, and Testing on my terminal==](../life/ten-thousand-iterations.html).
 
-I don’t really like to categorise them as “Leetcode problems” but whatever) .
+(I don’t really like to categorise them as “Leetcode problems” but whatever).
+
+## Sorting array
 
 It’s easy to sort a slice in Go.
 
 ```go
 a := []int{10, 2, 23, 44}
-slice.Sort(a)
-fmt.Println(a) // [2,10,23,44]
+slices.Sort(a)
+fmt.Println(a) // [2 10 23 44]
 ```
 
 ## Sorting in a reverse way
 
-Unlike Python, we can’t use do `reverse(list)` to get a reversed array in Golang.
+Unlike Python, we can’t do `reverse(list)` to get a reversed array in Golang.
 We still need some builtin methods to help
 
 ```go
 a := []int{10, 2, 23, 44}
-slices.SortFun(a, func(a, b int) int {
+slices.SortFunc(a, func(a, b int) int {
 	return cmp.Compare(b, a)
 })
 ```
 
-when you asked AI you might get an older version (before [go1.21.1](https://go.dev/doc/go1.21#slices)) using `sort`, the newest method is using `slices.Sort...` functions.
+When you ask AI, you might get an older version (before [go1.21](https://go.dev/doc/go1.21#slices)) using `sort`, the newest method is using `slices.Sort...` functions.
 
 ## Sorting self-defined structure
 
@@ -56,7 +58,7 @@ slices.Sort(items)
 // ~uintptr | ~float32 | ~float64 | ~string
 ```
 
-In another words, you should implement the comparison function first, otherwise, `slice.Sort()` doesn’t know if ItemA is bigger than ItemB or not.
+In other words, you should implement the comparison function first, otherwise, `slices.Sort()` doesn’t know if ItemA is bigger than ItemB or not.
 Instead, you have to provide a comparison function:
 
 ```go
@@ -71,12 +73,12 @@ It’s also ok to do Alphabetic order with string’s compare
 ```go
 items := []Item{{"Car", 100}, {"Dog", 20}, {"Cat", 15}}
 slices.SortFunc(items, func(item1, item2 Item) int {
-	return cmp.Compare(item1.Score, item2.Score)
+	return cmp.Compare(item1.Name, item2.Name)
 }) // [{Car 100} {Cat 15} {Dog 20}]
 ```
 
 So, what if you want to have some customised order?
-For example, first ordered by the scores, if the scores are same, then use their name to order:
+For example, first ordered by the scores, if the scores are the same, then use their name to order:
 (I add `{"Doctor", 100}` in the items)
 
 ```go
@@ -95,9 +97,9 @@ slices.SortFunc(items, func(item1, item2 Item) int {
 }) // [{Cat 15} {Dog 20} {Car 100} {Doctor 100}]
 ```
 
-## Map could be iterate in order as well
+## Map could be iterated in order as well
 
-FYI, mappings could be iterated by its key with this
+FYI, maps could be iterated by their keys with this
 
 ```go
 for k, v := range m {
@@ -137,20 +139,20 @@ MPC
 PCM
 ```
 
-To make the keys output in order, you could use `slices.Sort` as well. But I have to convert your keys into a slice first.
+To make the keys output in order, you could use `slices.Sort` as well. But you have to get the keys first.
 
 ```go
 m := map[string]string{}
 m["M"] = "m"
 m["P"] = "p"
 m["C"] = "c"
-keys := maps.Keys(m) // key slice
+keys := maps.Keys(m) // an iterator over the keys (Go 1.23+)
 for _, k := range slices.Sorted(keys) {
 	fmt.Print(k)
 }
 ```
 
-Something worthy noted here:
+Something worth noting here:
 
-- `slices.Sort` is a inline function to sort the input slice directly
-- `slices.Sorted` returns a slice of sorted one
+- `slices.Sort` sorts the input slice in place
+- `slices.Sorted` returns a new sorted slice
