@@ -14,10 +14,10 @@ import { fetchPreview } from "./scripts/link-preview.js";
 const POSTS_DIR = "posts";
 const DIST_DIR = "dist";
 const TEMPLATE_DIR = "templates";
-const SITE_NAME = "foodchain";
+const SITE_NAME = "Fu-Chuan Chung";
 const SITE_URL = "https://foodchain.dev";
 const SITE_DESCRIPTION =
-  "Jeff Chung's personal blog: notes about tech, thoughts about life, and what I love.";
+  "Fu-Chuan Chung's personal blog: my life, my thoughts, and tech.";
 
 // PR wall: public pull requests authored by this GitHub user.
 const GITHUB_USER = "jeffoodchain";
@@ -212,8 +212,12 @@ function slugify(filename) {
   return filename.replace(/\.md$/, "");
 }
 
-function excerpt(html, max = 160) {
+// Plain text from the start of some HTML. prose: only the running text, without
+// pictures, quotes and margin notes (for previews of a post).
+function excerpt(html, max = 160, { prose = false } = {}) {
+  if (prose) html = html.replace(/<(figure|blockquote|aside)\b[\s\S]*?<\/\1>/g, " ");
   const text = html
+    .replace(/<figcaption[\s\S]*?<\/figcaption>/g, " ")
     .replace(/<pre[\s\S]*?<\/pre>/g, " ")
     .replace(/<span class="mention-card"[^>]*>[\s\S]*?<\/span>/g, "")
     .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, " ")
@@ -224,7 +228,9 @@ function excerpt(html, max = 160) {
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
   if (text.length <= max) return text;
-  return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
+  // cut English at a space; Chinese can stop at any character
+  const cut = text.slice(0, max);
+  return `${/\w$/.test(cut) && /\w/.test(text[max]) ? cut.replace(/\s+\S*$/, "") : cut.trimEnd()}…`;
 }
 
 // Chinese or English. `lang: zh` / `lang: en` in front matter wins; otherwise
@@ -586,9 +592,9 @@ function notesFeed(notes) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>${SITE_NAME} notes</title>
+    <title>${SITE_NAME} · notes</title>
     <link>${SITE_URL}/notes.html</link>
-    <description>Short notes from Jeff Chung</description>
+    <description>Short notes from ${SITE_NAME}</description>
     <language>en</language>
 ${items}
   </channel>
@@ -622,7 +628,7 @@ function normalizePr(item) {
 async function fetchPrsFromGitHub() {
   const headers = {
     Accept: "application/vnd.github+json",
-    "User-Agent": `${SITE_NAME}-build`,
+    "User-Agent": "personal-blog-build",
   };
   // A token raises the rate limit; public search also works without one.
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
@@ -868,7 +874,7 @@ function postMention(p) {
 }
 
 function postBookmark(p) {
-  return `<a class="bookmark own" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}><span class="bm-text"><span class="bm-kicker">foodchain · ${escapeHtml(p.category)}</span><span class="bm-title">${escapeHtml(p.title)}</span>${p.description ? `<span class="bm-desc">${escapeHtml(p.description)}</span>` : ""}<span class="bm-url">${postDateText(p)}</span></span></a>`;
+  return `<a class="bookmark own" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}><span class="bm-text"><span class="bm-kicker">${SITE_NAME} · ${escapeHtml(p.category)}</span><span class="bm-title">${escapeHtml(p.title)}</span>${p.description ? `<span class="bm-desc">${escapeHtml(p.description)}</span>` : ""}<span class="bm-url">${postDateText(p)}</span></span></a>`;
 }
 
 function linkMention(href, pv) {
@@ -1026,8 +1032,8 @@ for (const post of posts) {
   const sep = '<span class="sep">·</span>';
   const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${catLabel(post.category)}</a>`;
   const byline = zh
-    ? `文／Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}閱讀約 ${post.minutes} 分鐘`
-    : `By Jeff Chung${sep}<time datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}${post.minutes} min read`;
+    ? `<span class="part">文／鍾富全</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}<span class="part">閱讀約 ${post.minutes} 分鐘</span>`
+    : `<span class="part">By ${SITE_NAME}</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}<span class="part">${post.minutes} min read</span>`;
   const rel = `posts/${post.category}/${post.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
@@ -1100,7 +1106,7 @@ for (const note of notes) {
   const rel = `notes/${note.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
-    title: `${note.plain.slice(0, 60)} | ${SITE_NAME} notes`,
+    title: `${note.plain.slice(0, 60)} | ${SITE_NAME} · notes`,
     description: note.plain,
     content: `<div class="card-page">
           <div class="log">
@@ -1120,7 +1126,7 @@ for (const note of notes) {
   sitemapPaths.push("notes.html");
   writePage("notes.html", {
     title: `Notes | ${SITE_NAME}`,
-    description: "Short notes from Jeff Chung.",
+    description: `Short notes from ${SITE_NAME}.`,
     content: `<div class="card-page">
           <header class="page-intro">
             <h1 class="page-title">${t("Notes", "筆記")}</h1>
@@ -1209,97 +1215,111 @@ for (const note of notes) {
   });
 }
 
-// Home: my name, a line about the site, the latest post as the lead, then a
-// column per topic and one for notes.
+// Home: my name and a line about the site, the latest post as a feature
+// (with its first picture), then Tech and Life lists beside a box of notes.
+// Every post shows only in its own language (class ui-en / ui-zh).
 sitemapPaths.unshift("");
 {
   const shortDate = (d) => (isValidDate(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Undated");
   const zh = (x) => (x.lang === "zh" ? ' lang="zh-Hant"' : "");
-  // The posts are on the page once per language, with class ui-en / ui-zh:
-  // English shows the English posts, 中文 the Chinese ones.
   const LANG_CLASS = { en: "ui-en", zh: "ui-zh" };
   const leadOf = { en: posts.find((p) => p.lang === "en"), zh: posts.find((p) => p.lang === "zh") };
+  // The first picture in a post, as a path from the home page
+  const coverOf = (p) => {
+    const m = p.html.match(/<figure><img src="([^"]+)"/);
+    if (!m) return "";
+    const src = m[1].replace(/&amp;/g, "&");
+    if (src.startsWith("../img/")) return `posts/img/${src.slice(7)}`;
+    return /^https?:\/\//.test(src) ? src : "";
+  };
+  const meta = (p) => t(`${shortDate(p.date)} · ${p.minutes} min read`, `${zhDay(p.date)} · ${p.minutes} 分鐘`);
 
-  const lead = ["en", "zh"]
+  const feature = ["en", "zh"]
     .map((lang) => {
       const p = leadOf[lang];
-      if (!p) return `<p class="lead lead-empty ${LANG_CLASS[lang]}">${lang === "zh" ? "還沒有中文文章。" : "No posts in English yet."}</p>`;
-      return `<article class="lead ${LANG_CLASS[lang]}"${zh(p)}>
-            <p class="kicker"><a href="categories/${escapeHtml(p.category)}.html">${catLabel(p.category)}</a></p>
-            <h2 class="lead-title"><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></h2>
-            ${p.summary ? `<p class="standfirst">${escapeHtml(p.summary)}</p>` : ""}
-            <p class="byline"><time datetime="${isoDate(p.date)}">${t(
-              `By Jeff Chung · ${formatLong(p.date)} · ${p.minutes} min read`,
-              `文／Jeff Chung · ${zhDay(p.date)} · 閱讀約 ${p.minutes} 分鐘`
-            )}</time></p>
-            <div class="lead-body"><p>${escapeHtml(excerpt(p.html, 420))}</p></div>
-            <a class="more" href="${postHref(p, ".")}">${t("Continue reading", "繼續閱讀")} &rarr;</a>
+      if (!p) return `<p class="feature-empty ${LANG_CLASS[lang]}">${lang === "zh" ? "還沒有中文文章。" : "No posts in English yet."}</p>`;
+      const cover = coverOf(p);
+      return `<article class="feature ${LANG_CLASS[lang]}${cover ? " has-cover" : ""}"${zh(p)}>
+            <div class="feature-text">
+              <p class="kicker">${t("Latest", "最新")} · <a href="categories/${escapeHtml(p.category)}.html">${catLabel(p.category)}</a></p>
+              <h2 class="feature-title"><a href="${postHref(p, ".")}">${escapeHtml(p.title)}</a></h2>
+              ${p.summary ? `<p class="feature-dek">${escapeHtml(p.summary)}</p>` : ""}
+              <p class="feature-excerpt">${escapeHtml(excerpt(p.html, p.lang === "zh" ? 110 : 220, { prose: true }))}</p>
+              <p class="feature-meta">${meta(p)}</p>
+              <a class="more" href="${postHref(p, ".")}">${t("Continue reading", "繼續閱讀")} &rarr;</a>
+            </div>
+            ${cover ? `<a class="feature-cover" href="${postHref(p, ".")}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(cover)}" alt="" loading="lazy" /></a>` : ""}
           </article>`;
     })
     .join("\n          ");
 
-  const cols = [];
+  const shelves = [];
   for (const cat of categories) {
     if (!posts.some((p) => p.category === cat)) continue;
     const zhCat = escapeHtml(CATEGORY_ZH[cat] || cat);
-    const stories = ["en", "zh"]
+    const rows = ["en", "zh"]
       .map((lang) => {
         const list = posts.filter((p) => p.lang === lang && p.category === cat && p !== leadOf[lang]).slice(0, 5);
         if (list.length) {
           return list
             .map(
-              (p) => `<a class="story ${LANG_CLASS[lang]}"${zh(p)} href="${postHref(p, ".")}">
-                <span class="story-title">${escapeHtml(p.title)}</span>
-                <span class="story-date">${t(`${shortDate(p.date)} · ${p.minutes} min`, `${zhDay(p.date)} · ${p.minutes} 分鐘`)}</span>
-              </a>`
+              (p) => `<li class="${LANG_CLASS[lang]}"><a class="row" href="${postHref(p, ".")}"${zh(p)}>
+                  <span class="row-title">${escapeHtml(p.title)}</span>
+                  <span class="row-desc">${escapeHtml(p.summary || excerpt(p.html, p.lang === "zh" ? 60 : 110, { prose: true }))}</span>
+                  <span class="row-meta">${meta(p)}</span>
+                </a></li>`
             )
-            .join("\n              ");
+            .join("\n                ");
         }
-        // nothing left in this language: only the lead above, or none at all
+        // nothing left in this language: only the feature above, or none at all
         const onlyLead = leadOf[lang] && leadOf[lang].category === cat;
         const text =
           lang === "zh"
             ? onlyLead ? "目前只有上面那篇。" : `還沒有中文的${zhCat}文章。`
             : onlyLead ? "Just the one above so far." : `No ${escapeHtml(cat)} posts in English yet.`;
-        return `<p class="col-empty ${LANG_CLASS[lang]}">${text}</p>`;
+        return `<li class="row-empty ${LANG_CLASS[lang]}">${text}</li>`;
       })
-      .join("\n              ");
-    cols.push(`<section class="col">
-              <h2 class="col-head"><a href="categories/${escapeHtml(cat)}.html">${t(escapeHtml(capital(cat)), zhCat)}</a></h2>
-              ${stories}
-              <a class="more" href="categories/${escapeHtml(cat)}.html">${t(`All ${escapeHtml(cat)} posts`, `所有${zhCat}文章`)} &rarr;</a>
+      .join("\n                ");
+    shelves.push(`<section class="shelf">
+              <h2 class="shelf-head"><a href="categories/${escapeHtml(cat)}.html">${t(escapeHtml(capital(cat)), zhCat)}</a><a class="shelf-all" href="categories/${escapeHtml(cat)}.html">${t("All", "全部")} &rarr;</a></h2>
+              <ul class="rows">
+                ${rows}
+              </ul>
             </section>`);
   }
-  if (notes.length) {
-    cols.push(`<section class="col">
-              <h2 class="col-head"><a href="notes.html">${t("Notes", "筆記")}</a></h2>
-              ${notes
-                .slice(0, 4)
-                .map(
-                  (n) => `<a class="brief"${zh(n)} href="${noteHref(n, ".")}">
-                <span class="brief-date">${noteTimeHtml(n.date)}</span>
-                <span class="brief-text">${escapeHtml(excerpt(n.html, 150))}</span>
-                ${n.quote ? `<span class="brief-link">${t(`On &ldquo;${escapeHtml(n.quote.title)}&rdquo;`, `關於「${escapeHtml(n.quote.title)}」`)}</span>` : ""}
-              </a>`
-                )
-                .join("\n              ")}
-              <a class="more" href="notes.html">${t("All notes", "所有筆記")} &rarr;</a>
-            </section>`);
-  }
+
+  const notesBox = notes.length
+    ? `<aside class="notes-box">
+            <h2 class="shelf-head"><a href="notes.html">${t("Notes", "筆記")}</a><a class="shelf-all" href="notes.html">${t("All", "全部")} &rarr;</a></h2>
+            ${notes
+              .slice(0, 5)
+              .map(
+                (n) => `<a class="brief" href="${noteHref(n, ".")}">
+              <span class="brief-date">${noteTimeHtml(n.date)}</span>
+              <span class="brief-text"${zh(n)}>${escapeHtml(excerpt(n.html, 150))}</span>
+              ${n.quote ? `<span class="brief-link">${t(`On &ldquo;${escapeHtml(n.quote.title)}&rdquo;`, `關於「${escapeHtml(n.quote.title)}」`)}</span>` : ""}
+            </a>`
+              )
+              .join("\n            ")}
+          </aside>`
+    : "";
 
   const mottoEn = fill(readFragment("index.html"), { base: "." });
   const mottoZh = fs.existsSync(`${TEMPLATE_DIR}/index.zh.html`) ? fill(readFragment("index.zh.html"), { base: "." }) : mottoEn;
   writePage("index.html", {
-    title: `${SITE_NAME} | Jeff Chung`,
+    title: SITE_NAME,
     description: SITE_DESCRIPTION,
     content: `<div class="card-page home">
           <header class="masthead">
-            <h1 class="mast-title">Jeff Chung</h1>
+            <h1 class="mast-title">${SITE_NAME}</h1>
+            <div class="motto"><div class="ui-en">${mottoEn}</div><div class="ui-zh" lang="zh-Hant">${mottoZh}</div></div>
           </header>
-          <div class="motto"><div class="ui-en">${mottoEn}</div><div class="ui-zh" lang="zh-Hant">${mottoZh}</div></div>
-          ${lead}
-          <div class="columns">
-            ${cols.join("\n            ")}
+          ${feature}
+          <div class="home-grid">
+            <div class="home-main">
+            ${shelves.join("\n            ")}
+            </div>
+          ${notesBox}
           </div>
         </div>`,
     base: ".",
@@ -1328,7 +1348,7 @@ if (guideMd) {
   const body = atBase(enrich(guideHtml, previews).html, ".");
   writePage("guide.html", {
     title: `${attributes.title || "Writing guide"} | ${SITE_NAME}`,
-    description: "Formatting examples for foodchain posts.",
+    description: "Formatting examples for posts on this site.",
     content: `<div class="card-page">${sheet({ title: escapeHtml(attributes.title || "Writing guide"), body })}</div>`,
     lang: detectLang(attributes.lang, guideHtml),
     base: ".",
