@@ -9,7 +9,9 @@ I’ve been working on Leetcode problems recently, and I use Golang as my main l
 
 This is a leetcode/basic/language series, and I will sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by [==Googling, Searching on StackOverflows, and Testing on my terminal==](../life/ten-thousand-iterations.html).
 
-I don’t really like to categorise them as “Leetcode problems” but whatever) .
+(I don’t really like to categorise them as “Leetcode problems” but whatever).
+
+## Sorting array
 
 It’s easy to sort a slice in Go.
 
