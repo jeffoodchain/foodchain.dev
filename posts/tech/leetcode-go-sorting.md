@@ -33,6 +33,15 @@ slices.SortFunc(a, func(a, b int) int {
 })
 ```
 
+Or, since go1.21, you can sort it first and then flip it with `slices.Reverse`:
+
+```go
+a := []int{10, 2, 23, 44}
+slices.Sort(a)
+slices.Reverse(a)
+fmt.Println(a) // [44 23 10 2]
+```
+
 When you ask AI, you might get an older version (before [go1.21](https://go.dev/doc/go1.21#slices)) using `sort`, the newest method is using `slices.Sort...` functions.
 
 ## Sorting self-defined structure
