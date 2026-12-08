@@ -267,7 +267,6 @@ const NAV = [
   ],
   [
     { key: "prs", label: "PR Wall", zh: "PR 牆", href: "pr-wall.html" },
-    { key: "archive", label: "Archive", zh: "彙整", href: "archive.html" },
     { key: "about", label: "About", zh: "關於", href: "about.html" },
     { key: "favourites", label: "Favourites", zh: "收藏", href: "favourites.html" },
   ],
@@ -1029,7 +1028,7 @@ for (const post of posts) {
   const base = "../..";
   const key = `${post.category}/${post.slug}`;
   const zh = post.lang === "zh";
-  const sep = '<span class="sep">·</span>';
+  const sep = '<span class="sep">·</span><wbr>'; // <wbr>: the line may break after a dot
   const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${catLabel(post.category)}</a>`;
   const byline = zh
     ? `<span class="part">文／鍾富全</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}<span class="part">閱讀約 ${post.minutes} 分鐘</span>`
@@ -1144,40 +1143,6 @@ for (const note of notes) {
     barTitle: t("Notes", "筆記"),
   });
   fs.writeFileSync(`${DIST_DIR}/notes.xml`, notesFeed(notes));
-}
-
-// Archive: every post by year, once per language (the 中文 / EN choice shows one)
-{
-  const yearList = (list) => {
-    const byYear = new Map();
-    for (const p of list) {
-      const y = isValidDate(p.date) ? String(p.date.getUTCFullYear()) : t("Undated", "未註明日期");
-      if (!byYear.has(y)) byYear.set(y, []);
-      byYear.get(y).push(p);
-    }
-    let html = "";
-    for (const [y, ps] of byYear) {
-      html += `
-            <h3>${y}</h3>
-            <ul class="dated">
-              ${ps.map((p) => `<li><time datetime="${isoDate(p.date)}">${isValidDate(p.date) ? `${pad(p.date.getUTCMonth() + 1)}/${pad(p.date.getUTCDate())}` : "--/--"}</time><a href="${postHref(p, ".")}"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</a></li>`).join("\n              ")}
-            </ul>`;
-    }
-    return html;
-  };
-  const en = posts.filter((p) => p.lang === "en");
-  const zh = posts.filter((p) => p.lang === "zh");
-  const body = `<div class="ui-en"><p>${en.length} ${en.length === 1 ? "post" : "posts"} in English and ${notes.length} notes so far.</p>${yearList(en)}</div>
-          <div class="ui-zh" lang="zh-Hant"><p>目前有 ${zh.length} 篇中文文章、${notes.length} 則筆記。</p>${yearList(zh)}</div>`;
-  sitemapPaths.push("archive.html");
-  writePage("archive.html", {
-    title: `Archive | ${SITE_NAME}`,
-    description: `Every post on ${SITE_NAME}, by year.`,
-    content: `<div class="card-page">${sheet({ title: t("Archive", "彙整"), body })}</div>`,
-    base: ".",
-    nav: "archive",
-    barTitle: t("Archive", "彙整"),
-  });
 }
 
 // PR wall: merged PRs to the organizations in PR_WALL_ORGS

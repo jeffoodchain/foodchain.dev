@@ -367,14 +367,23 @@ kbd {
 }
 
 .ui-toggle {
+  display: inline-grid;
+  place-items: center;
   flex: none;
-  padding: 1px 10px 2px;
+  height: 26px;
+  padding: 0 10px;
   border: 1px solid var(--rule);
   border-radius: 999px;
   font-family: var(--serif);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1;
   color: var(--ink-2);
+}
+
+/* The serif fonts draw their letters about 2px above the middle of the
+   line box; this puts the ink in the middle of the pill (measured) */
+.ui-toggle > span {
+  transform: translateY(2px);
 }
 
 .ui-toggle:hover {
