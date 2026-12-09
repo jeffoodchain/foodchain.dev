@@ -1323,8 +1323,9 @@ if (guideMd) {
 }
 
 // Resume: a page of its own (templates/resume.html, resume.css), in English.
-// Talks and Projects come from resume.md; Writing is this site's posts;
-// Contributions are merged pull requests to other people's repositories.
+// Talks, Writing (articles published elsewhere, e.g. Medium) and Projects come
+// from resume.md; Contributions are merged pull requests to other people's
+// repositories.
 {
   const cv = fs.existsSync("resume.md") ? fm(fs.readFileSync("resume.md", "utf-8")).attributes : {};
   const name = cv.name || SITE_NAME;
@@ -1336,7 +1337,7 @@ if (guideMd) {
   const link = (url, text) => (url ? `<a href="${escapeHtml(url)}"${ext(url)}>${text}</a>` : text);
   const entry = (when, body) => `<li>
           <div class="cv-when">${when}</div>
-          <div class="cv-card"><span class="cv-when-inline">${when}</span>${body}</div>
+          <div class="cv-card">${when ? `<span class="cv-when-inline">${when}</span>` : ""}${body}</div>
         </li>`;
   const chips = (items) => (items.length ? `<ul class="cv-chips">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
 
@@ -1360,12 +1361,12 @@ if (guideMd) {
     )
   );
 
-  const writing = posts.map((p) =>
+  const writing = (cv.articles || []).map((ar) =>
     entry(
-      isValidDate(p.date) ? monthYear(p.date) : "",
-      `<h3>${link(postHref(p, "."), `<span${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span>`)}${p.lang === "zh" ? '<span class="cv-badge">中文</span>' : ""}</h3>
-            <p class="cv-sub">${escapeHtml(p.category[0].toUpperCase() + p.category.slice(1))} · ${p.minutes} min read</p>
-            ${p.summary ? `<p class="cv-text"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.summary)}</p>` : ""}`
+      whenText(ar.date),
+      `<h3>${link(ar.url, escapeHtml(ar.title || ""))}</h3>
+            ${ar.where ? `<p class="cv-sub">${escapeHtml(ar.where)}</p>` : ""}
+            ${ar.about ? `<p class="cv-text">${escapeHtml(ar.about)}</p>` : ""}`
     )
   );
 
@@ -1401,7 +1402,7 @@ if (guideMd) {
 
   const sections = [
     { id: "talks", label: "Talks", items: talks },
-    { id: "writing", label: "Writing", items: writing, lede: `Posts on this blog. More short notes are on the <a href="notes.html">Notes</a> page.` },
+    { id: "writing", label: "Writing", items: writing },
     { id: "projects", label: "Projects", items: projects },
     {
       id: "contributions",

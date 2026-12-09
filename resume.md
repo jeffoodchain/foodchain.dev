@@ -1,8 +1,8 @@
 ---
 # The Resume page (/resume.html). Everything here is in English.
-# "Writing" (posts on this site) and "Contributions" (merged pull requests,
-# from prs.json) are filled in automatically; Talks and Projects come from
-# the lists below. An empty list hides its tab.
+# Talks, Writing and Projects come from the lists below; Contributions
+# (merged pull requests, from prs.json) are filled in automatically.
+# An empty list hides its tab.
 
 name: Fu-Chuan Chung
 tagline: ""   # one line under the name, e.g. what you do · where you are
@@ -22,7 +22,19 @@ links:
 #     slides: https://...         # optional
 #     video: https://...          # optional
 #     about: One sentence on what the talk covers.   # optional
-talks: []
+talks:
+  - title: Light Client Backfill in Prysm
+    event: Devcon 8
+  - title: Intro of EIP-7702
+    event: Taipei Ethereum Meetup
+
+# Articles written elsewhere (e.g. Medium), newest first.
+#   - title: Article title
+#     url: https://medium.com/...
+#     date: 2025-03-14            # or just 2025-03
+#     where: Medium               # optional
+#     about: One sentence on what it covers.   # optional
+articles: []
 
 # Projects, newest first.
 #   - name: Project name
