@@ -23,22 +23,22 @@ fmt.Println(a) // [2 10 23 44]
 
 ## Sorting in a reverse way
 
-Unlike Python, we can’t do `reverse(list)` to get a reversed array in Golang.
-We still need some builtin methods to help
+Reversing is simple: just use `slices.Reverse` (since go1.21), like `reversed(list)` in Python.
+
+```go
+a := []int{10, 2, 23, 44}
+slices.Sort(a)
+slices.Reverse(a)
+fmt.Println(a) // [44 23 10 2]
+```
+
+But there’s another way to do so: sort it in reverse order directly with a comparison function.
 
 ```go
 a := []int{10, 2, 23, 44}
 slices.SortFunc(a, func(a, b int) int {
 	return cmp.Compare(b, a)
 })
-```
-
-Or, since go1.21, you can sort it first and then flip it with `slices.Reverse`:
-
-```go
-a := []int{10, 2, 23, 44}
-slices.Sort(a)
-slices.Reverse(a)
 fmt.Println(a) // [44 23 10 2]
 ```
 
