@@ -1323,9 +1323,9 @@ if (guideMd) {
 }
 
 // Resume: a page of its own (templates/resume.html, resume.css), in English.
-// Talks, Writing (articles published elsewhere, e.g. Medium) and Projects come
-// from resume.md; Contributions are merged pull requests to other people's
-// repositories.
+// Experience, Talks, Projects and articles published elsewhere (e.g. Medium)
+// come from resume.md; Writing also lists this blog's tech posts.
+// Contributions is a link to the PR Wall.
 {
   const cv = fs.existsSync("resume.md") ? fm(fs.readFileSync("resume.md", "utf-8")).attributes : {};
   const name = cv.name || SITE_NAME;
@@ -1361,61 +1361,62 @@ if (guideMd) {
     )
   );
 
-  const writing = (cv.articles || []).map((ar) =>
+  const experience = (cv.experience || []).map((xp) =>
     entry(
-      whenText(ar.date),
-      `<h3>${link(ar.url, escapeHtml(ar.title || ""))}</h3>
-            ${ar.where ? `<p class="cv-sub">${escapeHtml(ar.where)}</p>` : ""}
-            ${ar.about ? `<p class="cv-text">${escapeHtml(ar.about)}</p>` : ""}`
+      whenText(xp.when),
+      `<h3>${escapeHtml(xp.role || "")}</h3>
+            ${xp.org ? `<p class="cv-sub">${link(xp.url, escapeHtml(xp.org))}</p>` : ""}
+            ${xp.about ? `<p class="cv-text">${escapeHtml(xp.about)}</p>` : ""}`
     )
   );
 
-  const hidden = new Set((cv.hide_repos || []).map((r) => String(r).toLowerCase()));
-  const { prs } = await loadPullRequests();
-  const byRepo = new Map();
-  for (const pr of prs) {
-    const owner = pr.repo.split("/")[0].toLowerCase();
-    if (pr.state !== "merged" || !pr.merged_at || owner === GITHUB_USER.toLowerCase() || hidden.has(pr.repo.toLowerCase())) continue;
-    if (!byRepo.has(pr.repo)) byRepo.set(pr.repo, []);
-    byRepo.get(pr.repo).push(pr);
-  }
-  const repos = [...byRepo.entries()]
-    .map(([repo, list]) => ({ repo, list: list.sort((a, b) => new Date(b.merged_at) - new Date(a.merged_at)) }))
-    .sort((a, b) => new Date(b.list[0].merged_at) - new Date(a.list[0].merged_at));
-  const prTotal = repos.reduce((n, r) => n + r.list.length, 0);
-  const contributions = repos.map(({ repo, list }) => {
-    const first = new Date(list[list.length - 1].merged_at);
-    const last = new Date(list[0].merged_at);
-    const span = monthYear(first) === monthYear(last) ? monthYear(last) : `${monthYear(first)} – ${monthYear(last)}`;
-    const all = `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${GITHUB_USER}`)}`;
-    const shown = list.slice(0, 3);
-    return entry(
-      monthYear(last),
-      `<h3>${link(`https://github.com/${repo}`, escapeHtml(repo))}</h3>
-            <p class="cv-sub">${list.length} merged pull ${list.length === 1 ? "request" : "requests"} · ${span}</p>
-            <ul class="cv-prs">${shown
-              .map((pr) => `<li><span class="num">#${pr.number}</span>${link(pr.url, escapeHtml(pr.title).replace(/`([^`]+)`/g, "<code>$1</code>"))}</li>`)
-              .join("")}</ul>
-            ${list.length > shown.length ? `<a class="cv-more" href="${escapeHtml(all)}"${ext(all)}>All ${list.length} on GitHub →</a>` : ""}`
+  // Writing: articles published elsewhere (resume.md) plus this blog's tech posts
+  const zhAttr = (lang) => (lang === "zh" ? ' lang="zh-Hant"' : "");
+  const zhBadge = (lang) => (lang === "zh" ? '<span class="cv-badge">中文</span>' : "");
+  const writing = [
+    ...(cv.articles || []).map((ar) => ({
+      date: ar.date instanceof Date ? ar.date : new Date(String(ar.date ?? "")),
+      when: whenText(ar.date),
+      lang: ar.lang,
+      title: ar.title || "",
+      url: ar.url,
+      sub: ar.where || "",
+      about: ar.about,
+    })),
+    ...posts
+      .filter((p) => p.category === "tech")
+      .map((p) => ({
+        date: p.date,
+        when: isValidDate(p.date) ? monthYear(p.date) : "",
+        lang: p.lang,
+        title: p.title,
+        url: postHref(p, "."),
+        sub: `This blog · ${p.minutes} min read`,
+        about: p.summary,
+      })),
+  ]
+    .sort((x, y) => (isValidDate(y.date) ? y.date : 0) - (isValidDate(x.date) ? x.date : 0))
+    .map((w) =>
+      entry(
+        w.when,
+        `<h3>${link(w.url, `<span${zhAttr(w.lang)}>${escapeHtml(w.title)}</span>`)}${zhBadge(w.lang)}</h3>
+            ${w.sub ? `<p class="cv-sub">${escapeHtml(w.sub)}</p>` : ""}
+            ${w.about ? `<p class="cv-text"${zhAttr(w.lang)}>${escapeHtml(w.about)}</p>` : ""}`
+      )
     );
-  });
 
   const sections = [
+    { id: "experience", label: "Experience", items: experience },
     { id: "talks", label: "Talks", items: talks },
     { id: "writing", label: "Writing", items: writing },
     { id: "projects", label: "Projects", items: projects },
-    {
-      id: "contributions",
-      label: "Contributions",
-      items: contributions,
-      lede: `${prTotal} merged pull requests to ${repos.length} open-source repositories, newest first. The <a href="pr-wall.html">PR Wall</a> lists every one.`,
-    },
   ].filter((s) => s.items.length);
 
   const ICONS = {
     github: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg>',
     telegram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.94 4.3 18.7 19.6c-.24 1.08-.88 1.34-1.78.84l-4.93-3.63-2.38 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.13-8.25c.4-.35-.09-.55-.61-.2L6.2 13.2l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.55 2.8c.88-.32 1.65.2 1.39 1.5z"/></svg>',
+    medium: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6.8" cy="12" rx="6.8" ry="6.9" fill="currentColor"/><ellipse cx="17.6" cy="12" rx="3.4" ry="6.5" fill="currentColor"/><ellipse cx="22.6" cy="12" rx="1.2" ry="5.8" fill="currentColor"/></svg>',
     email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>',
   };
   const links = (cv.links || [])
@@ -1430,6 +1431,7 @@ if (guideMd) {
       </header>
       <nav class="cv-tabs" role="tablist" aria-label="Sections">
         ${sections.map((s) => `<button type="button" role="tab" id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false">${s.label}<span class="count">${s.items.length}</span></button>`).join("\n        ")}
+        <a class="cv-tab-link" href="pr-wall.html">Contributions<span aria-hidden="true">→</span></a>
       </nav>
       ${sections
         .map(
