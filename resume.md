@@ -27,15 +27,17 @@ experience: []
 #   - title: Talk title
 #     event: Conference or meetup
 #     date: 2026-08-09            # or just 2026-08
-#     url: https://...            # the talk page (optional)
+#     url: https://...            # the talk page (optional; else the title links to the video)
 #     slides: https://...         # optional
 #     video: https://...          # optional
 #     about: One sentence on what the talk covers.   # optional
 talks:
   - title: Light Client Backfill in Prysm
     event: Devcon 8
+    video: https://streameth.org/devcon/devcon-8?tab=live&v=yt-2zRHfKYbGAs
   - title: Intro of EIP-7702
     event: Taipei Ethereum Meetup
+    video: https://www.youtube.com/watch?v=pwPuqbcJG6U
 
 # Articles written elsewhere (e.g. Medium), newest first.
 #   - title: Article title

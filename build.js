@@ -1344,7 +1344,7 @@ if (guideMd) {
   const talks = (cv.talks || []).map((tk) =>
     entry(
       whenText(tk.date),
-      `<h3>${link(tk.url, escapeHtml(tk.title || ""))}</h3>
+      `<h3>${link(tk.url || tk.video, escapeHtml(tk.title || ""))}</h3>
             ${tk.event ? `<p class="cv-sub">${escapeHtml(tk.event)}</p>` : ""}
             ${tk.about ? `<p class="cv-text">${escapeHtml(tk.about)}</p>` : ""}
             ${chips([tk.slides && link(tk.slides, "Slides"), tk.video && link(tk.video, "Video")].filter(Boolean))}`
