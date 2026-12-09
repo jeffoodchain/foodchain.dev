@@ -1332,7 +1332,9 @@ if (guideMd) {
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const monthYear = (d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   // YAML gives a Date for 2026-08-09; "2026-08" or "Spring 2025" stay text
-  const whenText = (v) => (v instanceof Date && isValidDate(v) ? monthYear(v) : escapeHtml(String(v ?? "")));
+  // "Jun 2026 – Nov 2026" may wrap at the dash, never inside "Jun 2026"
+  const whenText = (v) =>
+    (v instanceof Date && isValidDate(v) ? monthYear(v) : escapeHtml(String(v ?? ""))).replace(/([A-Z][a-z]{2}) (\d{4})/g, "$1&nbsp;$2");
   const ext = (url) => (/^https?:/.test(url) ? ' target="_blank" rel="noopener noreferrer"' : "");
   const link = (url, text) => (url ? `<a href="${escapeHtml(url)}"${ext(url)}>${text}</a>` : text);
   const entry = (when, body) => `<li>
@@ -1407,9 +1409,9 @@ if (guideMd) {
 
   const sections = [
     { id: "experience", label: "Experience", items: experience },
+    { id: "projects", label: "Projects", items: projects },
     { id: "talks", label: "Talks", items: talks },
     { id: "writing", label: "Writing", items: writing },
-    { id: "projects", label: "Projects", items: projects },
   ].filter((s) => s.items.length);
 
   const ICONS = {

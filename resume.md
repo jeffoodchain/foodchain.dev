@@ -21,7 +21,49 @@ links:
 #     url: https://...            # the org's site (optional)
 #     when: 2024 – now            # free text
 #     about: One or two sentences on what you did there.   # optional
-experience: []
+experience:
+  - role: Protocol Fellow, Prysm consensus client
+    org: Ethereum Protocol Fellowship (Cohort 7)
+    url: https://github.com/eth-protocol-fellows/cohort-seven
+    when: Jun 2026 – Nov 2026
+    about: Built light-client backfill for Prysm in Go. Replayed 409,600 mainnet epochs of light-client data, cut full-history collection from about 300 h to 29 h, and served the data over REST and libp2p.
+  - role: Open-source contributor
+    org: Lodestar, Apache datasketches-rust, zeam, Flyte
+    url: pr-wall.html
+    when: Jan 2026 – Nov 2026
+    about: Native N-API bindings and fuzzing for Lodestar’s Zig library, KLL and REQ sketch fixes in Rust, and a code-bundle caching fix in Flyte’s Python workflows.
+  - role: Software Engineer
+    org: Tokamak Network
+    url: https://tokamak.network
+    when: Jul 2025 – Jan 2026
+    about: Built sybil-resistant backend defences with Circom and snarkjs, test suites with Mocha and fast-check, and Rust caching that made the zk-SNARK system twice as fast.
+  - role: Contributor, Ethereum Foundation grant
+    org: zkmopro
+    url: https://github.com/zkmopro
+    when: 2024 – 2025
+    about: GPU acceleration for proving on phones. Benchmarked GPU algorithms and tuned low-level Metal APIs on iOS.
+  - role: Software Engineer Intern
+    org: Nethermind
+    url: https://www.nethermind.io
+    when: Jul 2024 – Oct 2024
+    about: Wrote a GPU backend for ZK compute with Rust bindings to Apple Metal, about 2.6x faster than the CPU on an M1 Pro.
+  - role: MSc Software Development
+    org: University of Glasgow
+    when: Sep 2023 – Sep 2024
+    about: "Thesis: zkVM-based privacy-preserving encryption."
+  - role: Software Developer Intern
+    org: Create Intelligens Inc.
+    when: 2023 · 6 months
+    about: Built a monitoring system for an e-commerce backend, checking that transactions really reached the server and keeping watch on the servers.
+  - role: Technical Writer
+    org: SWF Lab
+    url: https://medium.com/swf-lab
+    when: 2022 – 2023
+    about: Wrote about Ethereum, zero-knowledge proofs and cross-chain protocols while still a student.
+  - role: BSc Plant Pathology and Microbiology
+    org: National Taiwan University
+    when: Sep 2019 – Jun 2023
+    about: Took Operating Systems and Cryptography along the way.
 
 # Talks, newest first.
 #   - title: Talk title
@@ -33,10 +75,12 @@ experience: []
 #     about: One sentence on what the talk covers.   # optional
 talks:
   - title: Light Client Backfill in Prysm
-    event: Devcon 8
+    event: Devcon 8, Mumbai
+    date: Nov 2026
     video: https://streameth.org/devcon/devcon-8?tab=live&v=yt-2zRHfKYbGAs
   - title: Intro of EIP-7702
     event: Taipei Ethereum Meetup
+    date: Early 2025
     video: https://www.youtube.com/watch?v=pwPuqbcJG6U
 
 # Articles written elsewhere (e.g. Medium), newest first.
@@ -84,6 +128,11 @@ articles:
 #     role: Author / Maintainer   # optional
 #     about: One or two sentences on what it is and what you did.
 #     tags: [Rust, ZK]            # optional
-projects: []
+projects:
+  - name: Spill It
+    url: https://spillit.club
+    role: Co-founder
+    about: A private newsletter platform. Built idempotent billing webhooks inside PostgreSQL transactions, Clerk sign-in kept in sync with the database, and the club-settings APIs and forms.
+    tags: [PostgreSQL, Clerk, Lemon Squeezy]
 
 ---
