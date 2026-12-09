@@ -267,6 +267,7 @@ const NAV = [
   ],
   [
     { key: "prs", label: "PR Wall", zh: "PR 牆", href: "pr-wall.html" },
+    { key: "resume", label: "Resume", zh: "履歷", href: "resume.html" },
     { key: "about", label: "About", zh: "關於", href: "about.html" },
     { key: "favourites", label: "Favourites", zh: "收藏", href: "favourites.html" },
   ],
@@ -1319,6 +1320,142 @@ if (guideMd) {
     base: ".",
     barTitle: t("Guide", "寫作指南"),
   });
+}
+
+// Resume: a page of its own (templates/resume.html, resume.css), in English.
+// Talks and Projects come from resume.md; Writing is this site's posts;
+// Contributions are merged pull requests to other people's repositories.
+{
+  const cv = fs.existsSync("resume.md") ? fm(fs.readFileSync("resume.md", "utf-8")).attributes : {};
+  const name = cv.name || SITE_NAME;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthYear = (d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  // YAML gives a Date for 2026-08-09; "2026-08" or "Spring 2025" stay text
+  const whenText = (v) => (v instanceof Date && isValidDate(v) ? monthYear(v) : escapeHtml(String(v ?? "")));
+  const ext = (url) => (/^https?:/.test(url) ? ' target="_blank" rel="noopener noreferrer"' : "");
+  const link = (url, text) => (url ? `<a href="${escapeHtml(url)}"${ext(url)}>${text}</a>` : text);
+  const entry = (when, body) => `<li>
+          <div class="cv-when">${when}</div>
+          <div class="cv-card"><span class="cv-when-inline">${when}</span>${body}</div>
+        </li>`;
+  const chips = (items) => (items.length ? `<ul class="cv-chips">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
+
+  const talks = (cv.talks || []).map((tk) =>
+    entry(
+      whenText(tk.date),
+      `<h3>${link(tk.url, escapeHtml(tk.title || ""))}</h3>
+            ${tk.event ? `<p class="cv-sub">${escapeHtml(tk.event)}</p>` : ""}
+            ${tk.about ? `<p class="cv-text">${escapeHtml(tk.about)}</p>` : ""}
+            ${chips([tk.slides && link(tk.slides, "Slides"), tk.video && link(tk.video, "Video")].filter(Boolean))}`
+    )
+  );
+
+  const projects = (cv.projects || []).map((pj) =>
+    entry(
+      whenText(pj.when),
+      `<h3>${link(pj.url, escapeHtml(pj.name || ""))}</h3>
+            ${pj.role ? `<p class="cv-sub">${escapeHtml(pj.role)}</p>` : ""}
+            ${pj.about ? `<p class="cv-text">${escapeHtml(pj.about)}</p>` : ""}
+            ${chips((pj.tags || []).map((x) => escapeHtml(String(x))))}`
+    )
+  );
+
+  const writing = posts.map((p) =>
+    entry(
+      isValidDate(p.date) ? monthYear(p.date) : "",
+      `<h3>${link(postHref(p, "."), `<span${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.title)}</span>`)}${p.lang === "zh" ? '<span class="cv-badge">中文</span>' : ""}</h3>
+            <p class="cv-sub">${escapeHtml(p.category[0].toUpperCase() + p.category.slice(1))} · ${p.minutes} min read</p>
+            ${p.summary ? `<p class="cv-text"${p.lang === "zh" ? ' lang="zh-Hant"' : ""}>${escapeHtml(p.summary)}</p>` : ""}`
+    )
+  );
+
+  const hidden = new Set((cv.hide_repos || []).map((r) => String(r).toLowerCase()));
+  const { prs } = await loadPullRequests();
+  const byRepo = new Map();
+  for (const pr of prs) {
+    const owner = pr.repo.split("/")[0].toLowerCase();
+    if (pr.state !== "merged" || !pr.merged_at || owner === GITHUB_USER.toLowerCase() || hidden.has(pr.repo.toLowerCase())) continue;
+    if (!byRepo.has(pr.repo)) byRepo.set(pr.repo, []);
+    byRepo.get(pr.repo).push(pr);
+  }
+  const repos = [...byRepo.entries()]
+    .map(([repo, list]) => ({ repo, list: list.sort((a, b) => new Date(b.merged_at) - new Date(a.merged_at)) }))
+    .sort((a, b) => new Date(b.list[0].merged_at) - new Date(a.list[0].merged_at));
+  const prTotal = repos.reduce((n, r) => n + r.list.length, 0);
+  const contributions = repos.map(({ repo, list }) => {
+    const first = new Date(list[list.length - 1].merged_at);
+    const last = new Date(list[0].merged_at);
+    const span = monthYear(first) === monthYear(last) ? monthYear(last) : `${monthYear(first)} – ${monthYear(last)}`;
+    const all = `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:merged author:${GITHUB_USER}`)}`;
+    const shown = list.slice(0, 3);
+    return entry(
+      monthYear(last),
+      `<h3>${link(`https://github.com/${repo}`, escapeHtml(repo))}</h3>
+            <p class="cv-sub">${list.length} merged pull ${list.length === 1 ? "request" : "requests"} · ${span}</p>
+            <ul class="cv-prs">${shown
+              .map((pr) => `<li><span class="num">#${pr.number}</span>${link(pr.url, escapeHtml(pr.title).replace(/`([^`]+)`/g, "<code>$1</code>"))}</li>`)
+              .join("")}</ul>
+            ${list.length > shown.length ? `<a class="cv-more" href="${escapeHtml(all)}"${ext(all)}>All ${list.length} on GitHub →</a>` : ""}`
+    );
+  });
+
+  const sections = [
+    { id: "talks", label: "Talks", items: talks },
+    { id: "writing", label: "Writing", items: writing, lede: `Posts on this blog. More short notes are on the <a href="notes.html">Notes</a> page.` },
+    { id: "projects", label: "Projects", items: projects },
+    {
+      id: "contributions",
+      label: "Contributions",
+      items: contributions,
+      lede: `${prTotal} merged pull requests to ${repos.length} open-source repositories, newest first. The <a href="pr-wall.html">PR Wall</a> lists every one.`,
+    },
+  ].filter((s) => s.items.length);
+
+  const ICONS = {
+    github: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg>',
+    telegram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.94 4.3 18.7 19.6c-.24 1.08-.88 1.34-1.78.84l-4.93-3.63-2.38 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.13-8.25c.4-.35-.09-.55-.61-.2L6.2 13.2l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.55 2.8c.88-.32 1.65.2 1.39 1.5z"/></svg>',
+    email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>',
+  };
+  const links = (cv.links || [])
+    .map((l) => `<li><a href="${escapeHtml(l.url)}"${ext(l.url)}>${ICONS[String(l.label).toLowerCase()] || ""}${escapeHtml(l.label)}</a></li>`)
+    .join("");
+
+  const content = `<header class="cv-head">
+        <h1 class="cv-name">${escapeHtml(name)}</h1>
+        ${cv.tagline ? `<p class="cv-tagline">${escapeHtml(cv.tagline)}</p>` : ""}
+        ${cv.about ? `<p class="cv-about">${escapeHtml(cv.about)}</p>` : ""}
+        ${links ? `<ul class="cv-links">${links}</ul>` : ""}
+      </header>
+      <nav class="cv-tabs" role="tablist" aria-label="Sections">
+        ${sections.map((s) => `<button type="button" role="tab" id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false">${s.label}<span class="count">${s.items.length}</span></button>`).join("\n        ")}
+      </nav>
+      ${sections
+        .map(
+          (s) => `<section class="cv-section" id="${s.id}" role="tabpanel" aria-labelledby="tab-${s.id}">
+        <h2>${s.label}</h2>
+        ${s.lede ? `<p class="cv-lede">${s.lede}</p>` : ""}
+        <ol class="cv-list">
+        ${s.items.join("\n        ")}
+        </ol>
+      </section>`
+        )
+        .join("\n      ")}`;
+
+  sitemapPaths.push("resume.html");
+  fs.writeFileSync(
+    `${DIST_DIR}/resume.html`,
+    fill(fs.readFileSync(`${TEMPLATE_DIR}/resume.html`, "utf-8"), {
+      title: escapeHtml(`${name} · Resume`),
+      description: escapeHtml(cv.tagline || `${name}: talks, writing, projects and open-source contributions.`),
+      canonical: `${SITE_URL}/resume.html`,
+      year: new Date().getUTCFullYear(),
+      name: escapeHtml(name),
+      content,
+    })
+  );
+  fs.copyFileSync("resume.css", `${DIST_DIR}/resume.css`);
+  console.log(`Built: resume.html (${sections.map((s) => `${s.items.length} ${s.id}`).join(", ")})`);
 }
 
 // Feeds + static assets
