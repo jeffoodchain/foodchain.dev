@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="canonical" href="{{canonical}}" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:url" content="{{canonical}}" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <script>
+      // Same colour choice as the blog: saved palette, else the system's
+      (function () {
+        var p = null;
+        try { p = localStorage.getItem("palette"); } catch (e) {}
+        if (p !== "mist" && p !== "night") {
+          p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "mist";
+        }
+        document.documentElement.setAttribute("data-palette", p);
+        document.documentElement.className = "js";
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=Noto+Serif+TC:wght@900&display=swap"
+    />
+    <link rel="stylesheet" href="resume.css" />
+  </head>
+  <body>
+    <div class="cv">
+      <a class="cv-home" href="./"><span class="cv-seal" aria-hidden="true">食</span><span>Blog</span><span aria-hidden="true">→</span></a>
+      {{content}}
+      <footer class="cv-foot">
+        <p>&copy; {{year}} {{name}} · <a href="./">foodchain.dev</a></p>
+      </footer>
+    </div>
+    <script>
+      // Tabs: one section at a time, kept in the URL hash
+      (function () {
+        var tabs = [].slice.call(document.querySelectorAll('.cv-tabs [role="tab"]'));
+        if (!tabs.length) return;
+        function show(id, focus) {
+          tabs.forEach(function (t) {
+            var on = t.getAttribute("aria-controls") === id;
+            t.setAttribute("aria-selected", on ? "true" : "false");
+            t.tabIndex = on ? 0 : -1;
+            document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+            if (on && focus) t.focus();
+          });
+        }
+        var ids = tabs.map(function (t) { return t.getAttribute("aria-controls"); });
+        var start = location.hash.slice(1);
+        show(ids.indexOf(start) >= 0 ? start : ids[0]);
+        tabs.forEach(function (t, i) {
+          t.addEventListener("click", function () {
+            var id = t.getAttribute("aria-controls");
+            show(id);
+            history.replaceState(null, "", "#" + id);
+          });
+          t.addEventListener("keydown", function (e) {
+            var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1;
+            if (j < 0 && e.key !== "ArrowLeft") return;
+            e.preventDefault();
+            j = (j + tabs.length) % tabs.length;
+            show(ids[j], true);
+            history.replaceState(null, "", "#" + ids[j]);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

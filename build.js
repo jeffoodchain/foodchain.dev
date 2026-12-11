@@ -267,6 +267,7 @@ const NAV = [
   ],
   [
     { key: "prs", label: "PR Wall", zh: "PR 牆", href: "pr-wall.html" },
+    { key: "resume", label: "Resume", zh: "履歷", href: "resume.html" },
     { key: "about", label: "About", zh: "關於", href: "about.html" },
     { key: "favourites", label: "Favourites", zh: "收藏", href: "favourites.html" },
   ],
@@ -1319,6 +1320,147 @@ if (guideMd) {
     base: ".",
     barTitle: t("Guide", "寫作指南"),
   });
+}
+
+// Resume: a page of its own (templates/resume.html, resume.css), in English.
+// Experience, Talks, Projects and articles published elsewhere (e.g. Medium)
+// come from resume.md; Writing also lists this blog's tech posts.
+// Contributions is a link to the PR Wall.
+{
+  const cv = fs.existsSync("resume.md") ? fm(fs.readFileSync("resume.md", "utf-8")).attributes : {};
+  const name = cv.name || SITE_NAME;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthYear = (d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  // YAML gives a Date for 2026-08-09; "2026-08" or "Spring 2025" stay text
+  // "Jun 2026 – Nov 2026" may wrap at the dash, never inside "Jun 2026"
+  const whenText = (v) =>
+    (v instanceof Date && isValidDate(v) ? monthYear(v) : escapeHtml(String(v ?? ""))).replace(/([A-Z][a-z]{2}) (\d{4})/g, "$1&nbsp;$2");
+  const ext = (url) => (/^https?:/.test(url) ? ' target="_blank" rel="noopener noreferrer"' : "");
+  const link = (url, text) => (url ? `<a href="${escapeHtml(url)}"${ext(url)}>${text}</a>` : text);
+  const entry = (when, body) => `<li>
+          <div class="cv-when">${when}</div>
+          <div class="cv-card">${when ? `<span class="cv-when-inline">${when}</span>` : ""}${body}</div>
+        </li>`;
+  const chips = (items) => (items.length ? `<ul class="cv-chips">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
+
+  const talks = (cv.talks || []).map((tk) =>
+    entry(
+      whenText(tk.date),
+      `<h3>${link(tk.url || tk.video, escapeHtml(tk.title || ""))}</h3>
+            ${tk.event ? `<p class="cv-sub">${escapeHtml(tk.event)}</p>` : ""}
+            ${tk.about ? `<p class="cv-text">${escapeHtml(tk.about)}</p>` : ""}
+            ${chips([tk.slides && link(tk.slides, "Slides"), tk.video && link(tk.video, "Video")].filter(Boolean))}`
+    )
+  );
+
+  const projects = (cv.projects || []).map((pj) =>
+    entry(
+      whenText(pj.when),
+      `<h3>${link(pj.url, escapeHtml(pj.name || ""))}</h3>
+            ${pj.role ? `<p class="cv-sub">${escapeHtml(pj.role)}</p>` : ""}
+            ${pj.about ? `<p class="cv-text">${escapeHtml(pj.about)}</p>` : ""}
+            ${chips((pj.tags || []).map((x) => escapeHtml(String(x))))}`
+    )
+  );
+
+  const experience = (cv.experience || []).map((xp) =>
+    entry(
+      whenText(xp.when),
+      `<h3>${escapeHtml(xp.role || "")}</h3>
+            ${xp.org ? `<p class="cv-sub">${link(xp.url, escapeHtml(xp.org))}</p>` : ""}
+            ${xp.about ? `<p class="cv-text">${escapeHtml(xp.about)}</p>` : ""}`
+    )
+  );
+
+  // Writing: articles published elsewhere (resume.md) plus this blog's tech posts
+  const zhAttr = (lang) => (lang === "zh" ? ' lang="zh-Hant"' : "");
+  const zhBadge = (lang) => (lang === "zh" ? '<span class="cv-badge">中文</span>' : "");
+  const writing = [
+    ...(cv.articles || []).map((ar) => ({
+      date: ar.date instanceof Date ? ar.date : new Date(String(ar.date ?? "")),
+      when: whenText(ar.date),
+      lang: ar.lang,
+      title: ar.title || "",
+      url: ar.url,
+      sub: ar.where || "",
+      about: ar.about,
+    })),
+    ...posts
+      .filter((p) => p.category === "tech")
+      .map((p) => ({
+        date: p.date,
+        when: isValidDate(p.date) ? monthYear(p.date) : "",
+        lang: p.lang,
+        title: p.title,
+        url: postHref(p, "."),
+        sub: `This blog · ${p.minutes} min read`,
+        about: p.summary,
+      })),
+  ]
+    .sort((x, y) => (isValidDate(y.date) ? y.date : 0) - (isValidDate(x.date) ? x.date : 0))
+    .map((w) =>
+      entry(
+        w.when,
+        `<h3>${link(w.url, `<span${zhAttr(w.lang)}>${escapeHtml(w.title)}</span>`)}${zhBadge(w.lang)}</h3>
+            ${w.sub ? `<p class="cv-sub">${escapeHtml(w.sub)}</p>` : ""}
+            ${w.about ? `<p class="cv-text"${zhAttr(w.lang)}>${escapeHtml(w.about)}</p>` : ""}`
+      )
+    );
+
+  const sections = [
+    { id: "experience", label: "Experience", items: experience },
+    { id: "projects", label: "Projects", items: projects },
+    { id: "talks", label: "Talks", items: talks },
+    { id: "writing", label: "Writing", items: writing },
+  ].filter((s) => s.items.length);
+
+  const ICONS = {
+    github: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg>',
+    telegram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.94 4.3 18.7 19.6c-.24 1.08-.88 1.34-1.78.84l-4.93-3.63-2.38 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.13-8.25c.4-.35-.09-.55-.61-.2L6.2 13.2l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.55 2.8c.88-.32 1.65.2 1.39 1.5z"/></svg>',
+    medium: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6.8" cy="12" rx="6.8" ry="6.9" fill="currentColor"/><ellipse cx="17.6" cy="12" rx="3.4" ry="6.5" fill="currentColor"/><ellipse cx="22.6" cy="12" rx="1.2" ry="5.8" fill="currentColor"/></svg>',
+    email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>',
+  };
+  const links = (cv.links || [])
+    .map((l) => `<li><a href="${escapeHtml(l.url)}"${ext(l.url)}>${ICONS[String(l.label).toLowerCase()] || ""}${escapeHtml(l.label)}</a></li>`)
+    .join("");
+
+  const content = `<header class="cv-head">
+        <h1 class="cv-name">${escapeHtml(name)}</h1>
+        ${cv.tagline ? `<p class="cv-tagline">${escapeHtml(cv.tagline)}</p>` : ""}
+        ${cv.about ? `<p class="cv-about">${escapeHtml(cv.about)}</p>` : ""}
+        ${links ? `<ul class="cv-links">${links}</ul>` : ""}
+      </header>
+      <nav class="cv-tabs" role="tablist" aria-label="Sections">
+        ${sections.map((s) => `<button type="button" role="tab" id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false">${s.label}<span class="count">${s.items.length}</span></button>`).join("\n        ")}
+        <a class="cv-tab-link" href="pr-wall.html">Contributions<span aria-hidden="true">→</span></a>
+      </nav>
+      ${sections
+        .map(
+          (s) => `<section class="cv-section" id="${s.id}" role="tabpanel" aria-labelledby="tab-${s.id}">
+        <h2>${s.label}</h2>
+        ${s.lede ? `<p class="cv-lede">${s.lede}</p>` : ""}
+        <ol class="cv-list">
+        ${s.items.join("\n        ")}
+        </ol>
+      </section>`
+        )
+        .join("\n      ")}`;
+
+  sitemapPaths.push("resume.html");
+  fs.writeFileSync(
+    `${DIST_DIR}/resume.html`,
+    fill(fs.readFileSync(`${TEMPLATE_DIR}/resume.html`, "utf-8"), {
+      title: escapeHtml(`${name} · Resume`),
+      description: escapeHtml(cv.tagline || `${name}: talks, writing, projects and open-source contributions.`),
+      canonical: `${SITE_URL}/resume.html`,
+      year: new Date().getUTCFullYear(),
+      name: escapeHtml(name),
+      content,
+    })
+  );
+  fs.copyFileSync("resume.css", `${DIST_DIR}/resume.css`);
+  console.log(`Built: resume.html (${sections.map((s) => `${s.items.length} ${s.id}`).join(", ")})`);
 }
 
 // Feeds + static assets
