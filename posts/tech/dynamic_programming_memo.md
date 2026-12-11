@@ -4,6 +4,8 @@ date: 2026-01-10
 category: tech
 ---
 
+![a wall covered in sticky notes](img/dynamic-programming-cover.jpg "Photo by ProjectManhattan, CC BY-SA 3.0, via Wikimedia Commons")
+
 ## **DP**
 
 Dynamic programming (DP) is a method for solving complex problems by *breaking the original problem down into smaller, overlapping subproblems*.

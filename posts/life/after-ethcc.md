@@ -4,6 +4,8 @@ date: 2026-04-16
 category: betterdays
 ---
 
+![a conference audience lit by stage lights](img/after-ethcc-cover.jpg "Photo by NEXT Conference, CC BY 2.0, via Wikimedia Commons")
+
 # EthCC
 
 The main reason I went to EthCC was the Fort Mode event held by Ethereum. Here are [some notes](https://hackmd.io/@reamlabs/fort-mode-pq-devnet-ream-view) made by [ream labs](https://x.com/ReamLabs), and they are really interesting.
