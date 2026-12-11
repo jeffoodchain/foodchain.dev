@@ -1,6 +1,6 @@
 ---
 # The Resume page (/resume.html). Everything here is in English.
-# Experience, Talks, Writing and Projects come from the lists below;
+# Experience, Education, Talks, Writing and Projects come from the lists below;
 # Writing also lists this blog's tech posts on its own. An empty list hides
 # its tab. Contributions is a link to the PR Wall.
 
@@ -47,10 +47,6 @@ experience:
     url: https://www.nethermind.io
     when: Jul 2024 – Oct 2024
     about: Wrote a GPU backend for ZK compute with Rust bindings to Apple Metal, about 2.6x faster than the CPU on an M1 Pro.
-  - role: MSc Software Development
-    org: University of Glasgow
-    when: Sep 2023 – Sep 2024
-    about: "Thesis: zkVM-based privacy-preserving encryption."
   - role: Software Developer Intern
     org: Create Intelligens Inc.
     when: 2023 · 6 months
@@ -60,6 +56,13 @@ experience:
     url: https://medium.com/swf-lab
     when: 2022 – 2023
     about: Wrote about Ethereum, zero-knowledge proofs and cross-chain protocols while still a student.
+
+# Education, newest first (same fields as Experience: role is the degree).
+education:
+  - role: MSc Software Development
+    org: University of Glasgow
+    when: Sep 2023 – Sep 2024
+    about: "Thesis: zkVM-based privacy-preserving encryption."
   - role: BSc Plant Pathology and Microbiology
     org: National Taiwan University
     when: Sep 2019 – Jun 2023

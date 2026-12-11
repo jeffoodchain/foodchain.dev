@@ -1323,7 +1323,7 @@ if (guideMd) {
 }
 
 // Resume: a page of its own (templates/resume.html, resume.css), in English.
-// Experience, Talks, Projects and articles published elsewhere (e.g. Medium)
+// Experience, Education, Talks, Projects and articles published elsewhere (e.g. Medium)
 // come from resume.md; Writing also lists this blog's tech posts.
 // Contributions is a link to the PR Wall.
 {
@@ -1363,14 +1363,15 @@ if (guideMd) {
     )
   );
 
-  const experience = (cv.experience || []).map((xp) =>
+  const role = (xp) =>
     entry(
       whenText(xp.when),
       `<h3>${escapeHtml(xp.role || "")}</h3>
             ${xp.org ? `<p class="cv-sub">${link(xp.url, escapeHtml(xp.org))}</p>` : ""}
             ${xp.about ? `<p class="cv-text">${escapeHtml(xp.about)}</p>` : ""}`
-    )
-  );
+    );
+  const experience = (cv.experience || []).map(role);
+  const education = (cv.education || []).map(role);
 
   // Writing: articles published elsewhere (resume.md) plus this blog's tech posts
   const zhAttr = (lang) => (lang === "zh" ? ' lang="zh-Hant"' : "");
@@ -1412,6 +1413,7 @@ if (guideMd) {
     { id: "projects", label: "Projects", items: projects },
     { id: "talks", label: "Talks", items: talks },
     { id: "writing", label: "Writing", items: writing },
+    { id: "education", label: "Education", items: education },
   ].filter((s) => s.items.length);
 
   const ICONS = {
