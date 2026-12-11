@@ -1341,6 +1341,13 @@ if (guideMd) {
           <div class="cv-when">${when}</div>
           <div class="cv-card">${when ? `<span class="cv-when-inline">${when}</span>` : ""}${body}</div>
         </li>`;
+  // Bullets; [text](https://…) in a bullet becomes a link
+  const points = (items) =>
+    items && items.length
+      ? `<ul class="cv-points">${items
+          .map((x) => `<li>${escapeHtml(String(x)).replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (_, text, url) => link(url, text))}</li>`)
+          .join("")}</ul>`
+      : "";
   const chips = (items) => (items.length ? `<ul class="cv-chips">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
 
   const talks = (cv.talks || []).map((tk) =>
@@ -1359,6 +1366,7 @@ if (guideMd) {
       `<h3>${link(pj.url, escapeHtml(pj.name || ""))}</h3>
             ${pj.role ? `<p class="cv-sub">${escapeHtml(pj.role)}</p>` : ""}
             ${pj.about ? `<p class="cv-text">${escapeHtml(pj.about)}</p>` : ""}
+            ${points(pj.points)}
             ${chips((pj.tags || []).map((x) => escapeHtml(String(x))))}`
     )
   );
@@ -1368,7 +1376,8 @@ if (guideMd) {
       whenText(xp.when),
       `<h3>${escapeHtml(xp.role || "")}</h3>
             ${xp.org ? `<p class="cv-sub">${link(xp.url, escapeHtml(xp.org))}</p>` : ""}
-            ${xp.about ? `<p class="cv-text">${escapeHtml(xp.about)}</p>` : ""}`
+            ${xp.about ? `<p class="cv-text">${escapeHtml(xp.about)}</p>` : ""}
+            ${points(xp.points)}`
     );
   const experience = (cv.experience || []).map(role);
   const education = (cv.education || []).map(role);
