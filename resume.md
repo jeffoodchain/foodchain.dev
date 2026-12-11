@@ -20,23 +20,37 @@ links:
 #     org: Company or team
 #     url: https://...            # the org's site (optional)
 #     when: 2024 – now            # free text
-#     about: One or two sentences on what you did there.   # optional
+#     about: One sentence on the role.   # optional
+#     points:                     # optional bullets; [text](url) makes a link
+#       - What you did, and what came of it.
 experience:
   - role: Protocol Fellow, Prysm consensus client
     org: Ethereum Protocol Fellowship (Cohort 7)
     url: https://github.com/eth-protocol-fellows/cohort-seven
     when: Jun 2026 – Nov 2026
-    about: Built light-client backfill for Prysm in Go. Replayed 409,600 mainnet epochs of light-client data, cut full-history collection from about 300 h to 29 h, and served the data over REST and libp2p.
+    about: Built light-client backfill for Prysm, the Ethereum consensus client in Go.
+    points:
+      - Built it end to end, from an import pipeline and bbolt storage to serving the data over REST and libp2p.
+      - Profiled the collector and cut full-history collection from about 300 h to 29 h on the same machines, with byte-identical output.
+      - Replayed 409,600 mainnet epochs (about 20 GiB) with a parallel collector that checks every block’s state root.
   - role: Open-source contributor
-    org: Lodestar, Apache datasketches-rust, zeam, Flyte
+    org: Flyte, Lodestar, Apache datasketches-rust, zeam
     url: pr-wall.html
-    when: Jan 2026 – Nov 2026
-    about: Native N-API bindings and fuzzing for Lodestar’s Zig library, KLL and REQ sketch fixes in Rust, and a code-bundle caching fix in Flyte’s Python workflows.
+    when: Jan 2026 – Dec 2026
+    points:
+      - "Flyte: emitted action events as Kubernetes Events, so lineage, alerting and cost tools can react to runs without a message broker ([#8116](https://github.com/flyteorg/flyte/pull/8116))."
+      - "Flyte: made run-level service accounts reach task pods, through a new CRD field, inheritance by child actions and a project setting; tasks on EKS had been failing on their first S3 access ([#8414](https://github.com/flyteorg/flyte/pull/8414))."
+      - "flyte-sdk: fixed long-lived Python processes running stale code after files were edited ([#1508](https://github.com/flyteorg/flyte-sdk/pull/1508))."
+      - "Lodestar: exposed 20+ native state methods to Node.js through N-API, and fuzzed BLS operations with AFL++."
+      - "Apache datasketches-rust: KLL and REQ sketch work in Rust."
   - role: Software Engineer
     org: Tokamak Network
     url: https://tokamak.network
     when: Jul 2025 – Jan 2026
-    about: Built sybil-resistant backend defences with Circom and snarkjs, test suites with Mocha and fast-check, and Rust caching that made the zk-SNARK system twice as fast.
+    points:
+      - Built sybil-resistant backend defences against malicious traffic and node spoofing, with Circom and snarkjs.
+      - Wrote unit, integration and property-based tests (Mocha, fast-check) to reproduce edge cases before release.
+      - Rust caching that made the zk-SNARK system twice as fast.
   - role: Contributor, Ethereum Foundation grant
     org: zkmopro
     url: https://github.com/zkmopro
@@ -46,9 +60,12 @@ experience:
     org: Nethermind
     url: https://www.nethermind.io
     when: Jul 2024 – Oct 2024
-    about: Wrote a GPU backend for ZK compute with Rust bindings to Apple Metal, about 2.6x faster than the CPU on an M1 Pro.
+    points:
+      - Built a GPU backend for ZK compute and checked it against CPU baselines for correctness and speed.
+      - Wrote low-level Rust bindings to Apple Metal; about 2.6x faster than the CPU on an M1 Pro.
   - role: Software Developer Intern
-    org: Create Intelligens Inc.
+    org: Create Intelligence Inc.
+    url: https://pavilion.taicca.tw/company/create-intelligence-inc/
     when: 2023 · 6 months
     about: Built a monitoring system for an e-commerce backend, checking that transactions really reached the server and keeping watch on the servers.
   - role: Technical Writer
@@ -134,7 +151,11 @@ projects:
   - name: Spill It
     url: https://spillit.club
     role: Co-founder
-    about: A private newsletter platform. Built idempotent billing webhooks inside PostgreSQL transactions, Clerk sign-in kept in sync with the database, and the club-settings APIs and forms.
+    about: A private newsletter platform.
+    points:
+      - Idempotent billing webhooks (Lemon Squeezy), applied inside PostgreSQL transactions, with recovery for unfinished checkouts.
+      - Clerk sign-in and sign-up, kept in sync with the database through verified webhooks.
+      - Club-settings APIs and forms, with validation, ownership checks and tests.
     tags: [PostgreSQL, Clerk, Lemon Squeezy]
 
 ---

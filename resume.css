@@ -311,6 +311,26 @@ ol {
   font-size: 15px;
 }
 
+.cv-points {
+  list-style: disc;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 15px;
+}
+
+.cv-points li {
+  margin-top: 6px;
+  padding-left: 2px;
+}
+
+.cv-points li::marker {
+  color: var(--faint);
+}
+
+.cv-points a {
+  color: var(--accent);
+}
+
 .cv-chips {
   display: flex;
   flex-wrap: wrap;
