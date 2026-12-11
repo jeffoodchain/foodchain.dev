@@ -66,7 +66,6 @@ education:
   - role: BSc Plant Pathology and Microbiology
     org: National Taiwan University
     when: Sep 2019 – Jun 2023
-    about: Took Operating Systems and Cryptography along the way.
 
 # Talks, newest first.
 #   - title: Talk title
