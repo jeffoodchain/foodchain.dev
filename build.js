@@ -266,7 +266,7 @@ const NAV = [
     { key: "notes", label: "Notes", zh: "筆記", href: "notes.html" },
   ],
   [
-    { key: "prs", label: "PR Wall", zh: "PR 牆", href: "pr-wall.html" },
+    { key: "prs", label: "OSS Contribution", zh: "開源貢獻", href: "pr-wall.html" },
     { key: "resume", label: "Resume", zh: "履歷", href: "resume.html" },
     { key: "about", label: "About", zh: "關於", href: "about.html" },
     { key: "favourites", label: "Favourites", zh: "收藏", href: "favourites.html" },
@@ -1166,10 +1166,10 @@ for (const note of notes) {
     .join(" · ");
   sitemapPaths.push("pr-wall.html");
   writePage("pr-wall.html", {
-    title: `PR Wall | ${SITE_NAME}`,
+    title: `OSS Contribution | ${SITE_NAME}`,
     description: `${total} merged pull requests to ${nameList}.`,
     content: `<div class="card-page">${sheet({
-      title: t("PR Wall", "PR 牆"),
+      title: t("OSS Contribution", "開源貢獻"),
       body: total
         ? `<p>${t(`${total} merged pull requests to ${escapeHtml(nameList)}.`, `合併進 ${escapeHtml(names.join("、"))} 的 PR 共 ${total} 個。`)}</p><p>${jump}</p>`
         : `<p>${t("No merged pull requests to show yet.", "還沒有合併的 PR。")}</p>`,
@@ -1177,7 +1177,7 @@ for (const note of notes) {
     })}</div>`,
     base: ".",
     nav: "prs",
-    barTitle: t("PR Wall", "PR 牆"),
+    barTitle: t("OSS Contribution", "開源貢獻"),
   });
 }
 
@@ -1325,7 +1325,7 @@ if (guideMd) {
 // Resume: a page of its own (templates/resume.html, resume.css), in English.
 // Experience, Education, Talks, Projects and articles published elsewhere (e.g. Medium)
 // come from resume.md; Writing also lists this blog's tech posts.
-// "OSS contribution" is a link to the PR Wall.
+// "OSS Contribution" links to pr-wall.html.
 {
   const cv = fs.existsSync("resume.md") ? fm(fs.readFileSync("resume.md", "utf-8")).attributes : {};
   const name = cv.name || SITE_NAME;
@@ -1435,7 +1435,7 @@ if (guideMd) {
       </header>
       <nav class="cv-tabs" role="tablist" aria-label="Sections">
         ${sections.map((s) => `<button type="button" role="tab" id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false">${s.label}<span class="count">${s.items.length}</span></button>`).join("\n        ")}
-        <a class="cv-tab-link" href="pr-wall.html">OSS contribution<span aria-hidden="true">→</span></a>
+        <a class="cv-tab-link" href="pr-wall.html">OSS Contribution<span aria-hidden="true">→</span></a>
       </nav>
       ${sections
         .map(

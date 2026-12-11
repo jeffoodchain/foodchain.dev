@@ -2,7 +2,7 @@
 # The Resume page (/resume.html). Everything here is in English.
 # Experience, Education, Talks, Writing and Projects come from the lists below;
 # Writing also lists this blog's tech posts on its own. An empty list hides
-# its tab. "OSS contribution" is a link to the PR Wall.
+# its tab. "OSS Contribution" links to the page of merged pull requests (pr-wall.html).
 
 name: Fu-Chuan Chung
 tagline: ""   # one line under the name, e.g. what you do · where you are
