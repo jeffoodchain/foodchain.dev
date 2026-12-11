@@ -1325,7 +1325,7 @@ if (guideMd) {
 // Resume: a page of its own (templates/resume.html, resume.css), in English.
 // Experience, Education, Talks, Projects and articles published elsewhere (e.g. Medium)
 // come from resume.md; Writing also lists this blog's tech posts.
-// Contributions is a link to the PR Wall.
+// "OSS contribution" is a link to the PR Wall.
 {
   const cv = fs.existsSync("resume.md") ? fm(fs.readFileSync("resume.md", "utf-8")).attributes : {};
   const name = cv.name || SITE_NAME;
@@ -1435,7 +1435,7 @@ if (guideMd) {
       </header>
       <nav class="cv-tabs" role="tablist" aria-label="Sections">
         ${sections.map((s) => `<button type="button" role="tab" id="tab-${s.id}" aria-controls="${s.id}" aria-selected="false">${s.label}<span class="count">${s.items.length}</span></button>`).join("\n        ")}
-        <a class="cv-tab-link" href="pr-wall.html">Contributions<span aria-hidden="true">→</span></a>
+        <a class="cv-tab-link" href="pr-wall.html">OSS contribution<span aria-hidden="true">→</span></a>
       </nav>
       ${sections
         .map(
