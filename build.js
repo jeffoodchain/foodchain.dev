@@ -7,6 +7,7 @@ import katex from "@traptitech/markdown-it-katex";
 import mark from "markdown-it-mark";
 import { createRequire } from "module";
 import { fetchPreview } from "./scripts/link-preview.js";
+import { NOTE_TYPES, noteType, noteTags } from "./scripts/note-lib.js";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -540,18 +541,30 @@ function linkedPost(post, base) {
             </a>`;
 }
 
+// A note's type and tags, e.g. "想法 · #career #p2p"
+const noteTypeLabel = (type) => t(NOTE_TYPES[type].en, NOTE_TYPES[type].zh);
+function noteMeta(note) {
+  if (!note.type && !note.tags.length) return "";
+  const parts = [];
+  if (note.type) parts.push(`<span class="lm-type">${noteTypeLabel(note.type)}</span>`);
+  if (note.tags.length) parts.push(`<span class="lm-tags">${note.tags.map((tag) => `<span class="lm-tag">#${escapeHtml(tag)}</span>`).join(" ")}</span>`);
+  return `<p class="log-meta">${parts.join('<span class="lm-sep" aria-hidden="true"> · </span>')}</p>`;
+}
+
 // One note: time on the left, text on the right, optional linked post.
 // withDate: show the day in the margin too (when entries are not grouped by day).
 function noteEntry(note, base, { open = false, withDate = false } = {}) {
   const href = noteHref(note, base);
   const p = tpeParts(note.date);
   const body = atBase(note.html, base).replace(/src="\.\.\/img\//g, `src="${base}/posts/img/`);
-  return `<article class="log-entry" id="${escapeHtml(note.slug)}">
+  // data-item, data-type and data-tags: the type and tag chips on the Notes page
+  return `<article class="log-entry" id="${escapeHtml(note.slug)}" data-item data-type="${note.type || ""}" data-tags="${escapeHtml(note.tags.join(" "))}">
           <a class="log-time" href="${href}" title="${escapeHtml(noteTime(note.date))}"><time datetime="${note.date.toISOString()}">${withDate ? `<span class="lt-day">${p.month.slice(0, 3)} ${p.day}</span>` : ""}${p.time}</time></a>
           <div class="log-main">
             <div class="log-body"${note.lang === "zh" ? ' lang="zh-Hant"' : ""}>
               ${body}
             </div>
+            ${noteMeta(note)}
             ${note.quote ? linkedPost(note.quote, base) : ""}
             ${commentsDrawer(`notes/${note.slug}`, open)}
           </div>
@@ -576,6 +589,27 @@ function noteDays(list, base, opts = {}) {
     .join("\n        ");
 }
 
+// Notes page: one row of type chips and one of tag chips (most used first).
+// Only types and tags that some note has; a row with nothing to pick is left out.
+function noteChips(list) {
+  const types = Object.keys(NOTE_TYPES).filter((k) => list.some((n) => n.type === k));
+  const counts = new Map();
+  for (const n of list) for (const tag of n.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+  const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
+  const row = (attr, label, chips) =>
+    chips.length
+      ? `<div class="chips" data-filter-group="notes" data-filter-attr="${attr}" role="toolbar" aria-label="${label}">
+            <button type="button" class="chip is-active" data-filter="" aria-pressed="true">${t("All", "全部")}</button>
+            ${chips.map(([value, text]) => `<button type="button" class="chip" data-filter="${escapeHtml(value)}" aria-pressed="false">${text}</button>`).join("\n            ")}
+          </div>`
+      : "";
+  const html = [
+    row("type", "Filter by type", types.map((k) => [k, noteTypeLabel(k)])),
+    row("tags", "Filter by tag", tags.map((tag) => [tag, `#${escapeHtml(tag)}`])),
+  ].filter(Boolean);
+  return html.length ? `<div class="note-filters">\n          ${html.join("\n          ")}\n        </div>` : "";
+}
+
 function notesFeed(notes) {
   const items = notes
     .slice(0, 30)
@@ -585,7 +619,7 @@ function notesFeed(notes) {
       <link>${SITE_URL}/notes/${n.slug}.html</link>
       <guid>${SITE_URL}/notes/${n.slug}.html</guid>
       <pubDate>${n.date.toUTCString()}</pubDate>
-      <description>${escapeHtml(atBase(n.html, SITE_URL))}</description>
+${[n.type, ...n.tags].filter(Boolean).map((c) => `      <category>${escapeHtml(c)}</category>\n`).join("")}      <description>${escapeHtml(atBase(n.html, SITE_URL))}</description>
     </item>`
     )
     .join("\n");
@@ -807,7 +841,9 @@ if (fs.existsSync(NOTES_DIR)) {
     const html = renderMarkdown(body);
     const quote = attributes.post ? posts.find((p) => `${p.category}/${p.slug}` === String(attributes.post)) : null;
     if (attributes.post && !quote) console.warn(`Warning: note ${file} quotes unknown post "${attributes.post}"`);
-    notes.push({ slug, date, html, quote, lang: detectLang(attributes.lang, html), plain: excerpt(html, 200) || "Note" });
+    const type = noteType(attributes.type);
+    if (attributes.type && !type) console.warn(`Warning: note ${file} has unknown type "${attributes.type}" (use ${Object.keys(NOTE_TYPES).join(", ")})`);
+    notes.push({ slug, date, html, quote, type, tags: noteTags(attributes.tags), lang: detectLang(attributes.lang, html), plain: excerpt(html, 200) || "Note" });
   }
   notes.sort((a, b) => b.date - a.date); // newest first
   // backlinks: each post knows the notes that link to it
@@ -1135,8 +1171,9 @@ for (const note of notes) {
               '隨手的想法、找到的連結、還在進行中的事。長一點的會寫成<a href="./blog.html">文章</a>。'
             )}</p>
           </header>
-          <div class="log">
-            ${notes.length ? noteDays(notes, ".") : `<p class="empty">${t("No notes yet.", "還沒有筆記。")}</p>`}
+          ${noteChips(notes)}
+          <div class="log" data-filter-target="notes" data-all-langs>
+            ${notes.length ? `${noteDays(notes, ".")}\n            <p class="list-empty" hidden ${EMPTY_ATTRS("notes")}></p>` : `<p class="empty">${t("No notes yet.", "還沒有筆記。")}</p>`}
           </div>
         </div>` + comments,
     base: ".",

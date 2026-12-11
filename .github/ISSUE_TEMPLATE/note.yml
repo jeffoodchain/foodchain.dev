@@ -10,6 +10,20 @@ body:
       description: Markdown works. Pasted images are kept.
     validations:
       required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      description: What kind of note this is (optional)
+      options:
+        - 想法 (idea)
+        - 問題 (question)
+        - 觀察 (observation)
+  - type: input
+    id: tags
+    attributes:
+      label: Tags
+      description: Optional, separated by commas or spaces, e.g. career, p2p
   - type: input
     id: post
     attributes:
