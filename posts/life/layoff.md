@@ -4,6 +4,8 @@ date: 2026-01-07
 category: betterdays
 ---
 
+![sunlight streaming through a window into a dark room](img/layoff-cover.jpg "Photo by Jun Ren on Unsplash")
+
 ## I got laid off today
 
 The day at my ex-company came to the end.

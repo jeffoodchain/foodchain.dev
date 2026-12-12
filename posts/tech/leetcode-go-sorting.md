@@ -5,6 +5,8 @@ category: tech
 lang: en
 ---
 
+![curved floors of a building stacked in neat rows](img/go-sorting-cover.jpg "Photo by kimi lee on Unsplash")
+
 I’ve been working on Leetcode problems recently, and I use Golang as my main language to work on them.
 
 This is a leetcode/basic/language series, and I will be sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by [==Googling, Searching on StackOverflow, and Testing on my terminal==](../life/ten-thousand-iterations.html).
