@@ -5,8 +5,6 @@ category: tech
 lang: en
 ---
 
-![colouring pencils arranged in a circle by colour](img/go-sorting-cover.jpg "Photo by MichaelMaggs, CC BY-SA 3.0, via Wikimedia Commons")
-
 I’ve been working on Leetcode problems recently, and I use Golang as my main language to work on them.
 
 This is a leetcode/basic/language series, and I will be sharing what I’ve learned during this journey. And yes, I am still using an ancient way to understand the language by [==Googling, Searching on StackOverflow, and Testing on my terminal==](../life/ten-thousand-iterations.html).

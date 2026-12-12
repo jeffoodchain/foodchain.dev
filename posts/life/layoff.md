@@ -4,8 +4,6 @@ date: 2026-01-07
 category: betterdays
 ---
 
-![a country road at dawn under a pink sky](img/layoff-cover.jpg "Photo by Dietmar Rabich, CC BY-SA 4.0, via Wikimedia Commons")
-
 ## I got laid off today
 
 The day at my ex-company came to the end.

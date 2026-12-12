@@ -4,8 +4,6 @@ date: 2026-03-03
 category: betterdays
 ---
 
-![grayscale photo of a spiral staircase](img/iteration-zh-cover.jpg "Photo by Bobbi Wu on Unsplash")
-
 Recently I found Naval's podcast very thoughtful and meaningful, and it always change my mind in a weird way.
 
 Here's one of the concepts that impacts me so far. 10000 hours of work doesn't polish your skill; however, it is 10000 'iterations' that makes it successful.
