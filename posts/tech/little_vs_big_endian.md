@@ -4,6 +4,8 @@ date: 2026-01-10
 category: tech
 ---
 
+![a modern building seen from below, mirrored into a symmetrical pattern](img/endian-cover.jpg "Photo by Mike Hindle on Unsplash")
+
 This concept is so common in computer science but I never remember this and never understand the details, so I think writing a note down is a good idea.
 
 Modern memory storing the data in some sort of cells. Each cell could only store an limited amount of data, say 8 bits (1 byte). 
