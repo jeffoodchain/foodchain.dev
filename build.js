@@ -6,7 +6,13 @@ import hljs from "highlight.js";
 import katex from "@traptitech/markdown-it-katex";
 import mark from "markdown-it-mark";
 import { createRequire } from "module";
+import { createHash } from "crypto";
 import { fetchPreview } from "./scripts/link-preview.js";
+import {
+  createRenderer, readingMinutes, isValidDate, pad, formatLong, isoDate, slugify, excerpt, detectLang, htmlLang,
+  t, CATEGORY_ZH, catLabel, capital, zhDay, sheet, tocBlock, postByline,
+  atBase, externalLinks, enrich as enrichWith, tpeParts, tpeZh, noteTime, postHref, linkedPost,
+} from "./lib/render.js";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -45,212 +51,11 @@ const PR_WALL_ORGS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Markdown
+// Markdown: lib/render.js (shared with the editor's live preview)
 // ---------------------------------------------------------------------------
-// Math: $inline$ and $$display$$ are rendered to HTML by KaTeX at build time.
-// A typo shows as red source text instead of stopping the build.
-const md = new MarkdownIt({ html: true, linkify: true })
-  .use(katex, { throwOnError: false, errorColor: "#af3029" })
-  .use(mark);
+const { renderMarkdown, escapeHtml } = createRenderer({ MarkdownIt, hljs, katex, mark });
 // The KaTeX stylesheet must match the KaTeX version that rendered the HTML
 const KATEX_VERSION = createRequire(createRequire(import.meta.url).resolve("@traptitech/markdown-it-katex"))("katex/package.json").version;
-const { escapeHtml } = md.utils;
-
-function slugifyHeading(text) {
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/<[^>]*>/g, "")
-    .replace(/&/g, "-and-")
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
-}
-
-// Headings get a stable id so they can be linked to.
-md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
-  const token = tokens[idx];
-  const inline = tokens[idx + 1];
-  const text = inline && inline.type === "inline" ? inline.content : "";
-  let slug = slugifyHeading(text) || "section";
-
-  env.slugs = env.slugs || {};
-  if (env.slugs[slug]) {
-    env.slugs[slug] += 1;
-    slug = `${slug}-${env.slugs[slug]}`;
-  } else {
-    env.slugs[slug] = 1;
-  }
-
-  token.attrSet("id", slug);
-  return self.renderToken(tokens, idx, options);
-};
-
-// Fenced code: highlight.js on the server; mermaid blocks render in the browser.
-md.renderer.rules.fence = (tokens, idx) => {
-  const token = tokens[idx];
-  const info = token.info ? token.info.trim() : "";
-  const lang = info.split(/\s+/)[0] || "";
-  const code = token.content;
-
-  if (lang === "mermaid") {
-    return `<pre class="mermaid">${escapeHtml(code)}</pre>\n`;
-  }
-
-  let highlighted = "";
-  if (lang && hljs.getLanguage(lang)) {
-    try {
-      highlighted = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
-    } catch (_) {
-      highlighted = "";
-    }
-  }
-  if (!highlighted) highlighted = escapeHtml(code);
-
-  const langClass = lang ? ` language-${escapeHtml(lang)}` : "";
-  const dataLang = lang ? ` data-language="${escapeHtml(lang)}"` : "";
-  return `<pre${dataLang}><code class="hljs${langClass}">${highlighted}</code></pre>\n`;
-};
-
-// Images: resolve relative `img/...` paths (posts live in dist/posts/<category>/)
-// and render as a figure with an optional caption taken from the title.
-md.renderer.rules.image = (tokens, idx, options, env, self) => {
-  const token = tokens[idx];
-  let src = token.attrGet("src") || "";
-  if (src.startsWith("img/")) src = `../${src}`;
-
-  const alt = self.renderInlineAsText(token.children || [], options, env);
-  const title = token.attrGet("title") || "";
-
-  return (
-    `<figure>` +
-    `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" />` +
-    (title ? `<figcaption>${escapeHtml(title)}</figcaption>` : "") +
-    `</figure>`
-  );
-};
-
-// Tables: wrap for horizontal scrolling on small screens.
-md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
-md.renderer.rules.table_close = () => "</table></div>\n";
-
-// External links open in a new tab.
-const defaultLinkOpen =
-  md.renderer.rules.link_open ||
-  ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
-md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
-  const href = tokens[idx].attrGet("href") || "";
-  if (/^https?:\/\//.test(href)) {
-    tokens[idx].attrSet("target", "_blank");
-    tokens[idx].attrSet("rel", "noopener noreferrer");
-  }
-  return defaultLinkOpen(tokens, idx, options, env, self);
-};
-
-function renderMarkdown(body) {
-  let html = md.render(body, {});
-  // A figure inside a paragraph is invalid HTML; lift it out.
-  html = html.replace(/<p>\s*(<figure[\s\S]*?<\/figure>)\s*<\/p>/g, "$1");
-
-  // Margin notes:  > [!note] text   (or [!comment]) right after a paragraph.
-  // The paragraph and its note are wrapped so the note can sit beside the
-  // paragraph on wide screens and below it on narrow ones.
-  html = html.replace(
-    /<blockquote>\s*<p>\[!(?:note|comment)\]\s*([\s\S]*?)<\/blockquote>/gi,
-    (_, inner) => `<aside class="margin-note"><p>${inner.trim()}</aside>`
-  );
-  html = html.replace(/(<p>(?:(?!<p>)[\s\S])*?<\/p>)\s*(<aside class="margin-note">[\s\S]*?<\/aside>)/g, '<div class="noted">$1\n$2</div>');
-
-  // Quote attribution: the quote's last line starts with "--" or "—",
-  // either as its own paragraph or as the last line of the last one.
-  html = html.replace(/<blockquote>\n?([\s\S]*?)<\/blockquote>/g, (whole, inner) => {
-    let m = inner.match(/^([\s\S]*)<p>\s*(?:--|—|―)\s*([\s\S]*?)<\/p>\s*$/);
-    if (m && m[1].trim()) return `<blockquote>\n${m[1].trim()}\n<footer>${m[2].trim()}</footer>\n</blockquote>`;
-    m = inner.match(/^([\s\S]*)\n\s*(?:--|—|―)\s*([^\n]*?)<\/p>\s*$/);
-    if (m) return `<blockquote>\n${m[1]}</p>\n<footer>${m[2].trim()}</footer>\n</blockquote>`;
-    return whole;
-  });
-
-  // Quotes and margin notes are handwritten; the hand differs for Chinese
-  // and English, so each one is tagged with the language of its own text.
-  html = html.replace(/<(blockquote|aside class="margin-note")>([\s\S]*?)<\/(blockquote|aside)>/g, (whole, open, inner, close) =>
-    `<${open} lang="${htmlLang(detectLang("", inner))}">${inner}</${close}>`
-  );
-  return html;
-}
-
-function readingMinutes(html) {
-  const text = html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ");
-  const words = (text.match(/[A-Za-z0-9\u00C0-\u024F']+/g) || []).length;
-  const cjk = (text.match(/[\u3400-\u9FFF]/g) || []).length;
-  return Math.max(1, Math.round(words / 230 + cjk / 500));
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-function isValidDate(d) {
-  return d instanceof Date && !Number.isNaN(d.getTime());
-}
-
-function pad(n) {
-  return String(n).padStart(2, "0");
-}
-
-// "April 16, 2026" (home)
-function formatLong(date) {
-  if (!isValidDate(date)) return "Undated";
-  return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-}
-
-function isoDate(date) {
-  return isValidDate(date) ? date.toISOString().slice(0, 10) : "";
-}
-
-function slugify(filename) {
-  return filename.replace(/\.md$/, "");
-}
-
-// Plain text from the start of some HTML. prose: only the running text, without
-// pictures, quotes and margin notes (for previews of a post).
-function excerpt(html, max = 160, { prose = false } = {}) {
-  if (prose) html = html.replace(/<(figure|blockquote|aside)\b[\s\S]*?<\/\1>/g, " ");
-  const text = html
-    .replace(/<figcaption[\s\S]*?<\/figcaption>/g, " ")
-    .replace(/<pre[\s\S]*?<\/pre>/g, " ")
-    .replace(/<span class="mention-card"[^>]*>[\s\S]*?<\/span>/g, "")
-    .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, " ")
-    .replace(/<\/?(?:a|em|strong|b|i|mark|code|span|sup|sub|small|kbd)\b[^>]*>/g, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&[a-z#0-9]+;/gi, " ")
-    .replace(/\s+/g, " ")
-    .replace(/\s+([,.;:!?])/g, "$1")
-    .trim();
-  if (text.length <= max) return text;
-  // cut English at a space; Chinese can stop at any character
-  const cut = text.slice(0, max);
-  return `${/\w$/.test(cut) && /\w/.test(text[max]) ? cut.replace(/\s+\S*$/, "") : cut.trimEnd()}…`;
-}
-
-// Chinese or English. `lang: zh` / `lang: en` in front matter wins; otherwise
-// a post is Chinese when it has at least as many Han characters as English words.
-const LANGS = [
-  { key: "zh", label: "中文", html: "zh-Hant" },
-  { key: "en", label: "English", html: "en" },
-];
-function detectLang(attr, html) {
-  const a = String(attr || "").toLowerCase();
-  if (a.startsWith("zh")) return "zh";
-  if (a.startsWith("en")) return "en";
-  const text = html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ");
-  const han = (text.match(/[㐀-鿿豈-﫿]/g) || []).length;
-  const words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
-  return han > 0 && han >= words ? "zh" : "en";
-}
-const htmlLang = (lang) => (LANGS.find((l) => l.key === lang) || LANGS[1]).html;
-
-// Template substitution that does not interpret `$` sequences in values.
 function fill(template, values) {
   return template.replace(/\{\{(\w+)\}\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match
@@ -294,37 +99,6 @@ function navInline(active, base) {
     .join("");
 }
 
-// Chinese dates in the byline: 二〇二六年十二月七日
-const ZH_DIGITS = "〇一二三四五六七八九";
-function zhNumber(n) {
-  if (n < 10) return ZH_DIGITS[n];
-  const tens = Math.floor(n / 10);
-  return `${tens > 1 ? ZH_DIGITS[tens] : ""}十${n % 10 ? ZH_DIGITS[n % 10] : ""}`;
-}
-function zhDate(date) {
-  if (!isValidDate(date)) return "";
-  const year = String(date.getUTCFullYear()).replace(/\d/g, (d) => ZH_DIGITS[d]);
-  return `${year}年${zhNumber(date.getUTCMonth() + 1)}月${zhNumber(date.getUTCDate())}日`;
-}
-
-// ---------------------------------------------------------------------------
-// The site's own words in English and Chinese. Both are written into the
-// page and html[data-ui] shows one (the 中 / EN button, kept in
-// localStorage). Posts and notes themselves are not translated.
-// ---------------------------------------------------------------------------
-function t(en, zh) {
-  return `<span class="ui-en">${en}</span><span class="ui-zh" lang="zh-Hant">${zh}</span>`;
-}
-const CATEGORY_ZH = { tech: "技術", life: "生活" };
-const catLabel = (c) => t(escapeHtml(c), escapeHtml(CATEGORY_ZH[c] || c));
-const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-// 2026年4月16日, or 4月16日 without the year
-function zhDay(date, withYear = true) {
-  if (!isValidDate(date)) return "未註明日期";
-  return `${withYear ? `${date.getUTCFullYear()}年` : ""}${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
-}
-
-// layout "read": a post on the page; "single": any other page.
 function renderPage({ title, description, content, base, layout = "single", ogType = "website", nav = "", path = "", barTitle = "", lang = "en" }) {
   return fill(baseTemplate, {
     htmlLang: htmlLang(lang),
@@ -362,45 +136,6 @@ function copyDir(src, dest) {
     if (entry.isDirectory()) copyDir(from, to);
     else fs.copyFileSync(from, to);
   }
-}
-
-// A sheet of ruled paper. The head is a newspaper story's: a red kicker,
-// the headline, a standfirst (dek) and a byline between two hairlines.
-function sheet({ meta = "", kicker = "", title, dek = "", byline = "", body, after = "", cls = "", toc = "", lang = "" }) {
-  return `<article class="sheet ${cls}"${lang ? ` lang="${htmlLang(lang)}"` : ""}>
-          <header class="sheet-head">
-            ${kicker ? `<p class="kicker">${kicker}</p>` : ""}
-            ${meta ? `<p class="sheet-meta">${meta}</p>` : ""}
-            <h1 class="sheet-title">${title}</h1>
-            ${dek ? `<p class="dek">${dek}</p>` : ""}
-            ${byline ? `<p class="byline">${byline}</p>` : ""}
-          </header>
-          ${toc}
-          <div class="letter-body">
-            ${body}
-          </div>
-          ${after}
-        </article>`;
-}
-
-// "Contents" for posts with three or more section headings
-function tocBlock(html) {
-  const heads = [...html.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)].map((m) => ({
-    level: Number(m[1]),
-    id: m[2],
-    text: m[3].replace(/<[^>]+>/g, "").trim(),
-  }));
-  if (heads.length < 3) return "";
-  return `<details class="toc">
-            <summary>${t("Contents", "目錄")} <span>${t(`${heads.length} sections`, `${heads.length} 節`)}</span></summary>
-            <ol>
-              ${heads.map((h) => `<li class="lv${h.level}"><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`).join("\n              ")}
-            </ol>
-          </details>`;
-}
-
-function postHref(post, base) {
-  return `${base}/posts/${post.category}/${post.slug}.html`;
 }
 
 // 2026/04/16 (list pane)
@@ -497,47 +232,14 @@ function commentsDrawer(term, open) {
 // ---------------------------------------------------------------------------
 // Notes
 // ---------------------------------------------------------------------------
-const TPE = "Asia/Taipei";
-function tpeParts(date) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: TPE, year: "numeric", month: "long", day: "numeric", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-      .formatToParts(date)
-      .map((p) => [p.type, p.value])
-  );
-  return { ...parts, key: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
-}
-
-// The same day in Chinese: { year, month, day, weekday: "星期一" }
-function tpeZh(date) {
-  return Object.fromEntries(
-    new Intl.DateTimeFormat("zh-TW", { timeZone: TPE, year: "numeric", month: "numeric", day: "numeric", weekday: "long" })
-      .formatToParts(date)
-      .map((p) => [p.type, p.value])
-  );
-}
-
 // "Dec 6, 2026 21:40" / "2026年12月6日 21:40"
 function noteTimeHtml(date) {
   const z = tpeZh(date);
   return t(escapeHtml(noteTime(date)), `${z.year}年${z.month}月${z.day}日 ${tpeParts(date).time}`);
 }
 
-function noteTime(date) {
-  const p = tpeParts(date);
-  return `${p.month.slice(0, 3)} ${p.day}, ${p.year} ${p.time}`;
-}
-
 function noteHref(note, base) {
   return `${base}/notes/${note.slug}.html`;
-}
-
-// The post a note links to (`post: tech/slug`), as a small card under the note
-function linkedPost(post, base) {
-  return `<a class="log-linked" href="${postHref(post, base)}"${post.lang === "zh" ? ' lang="zh-Hant"' : ""}>
-              <span class="ll-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9" /><path d="M11 6.5 13 4.5a4 4 0 0 1 5.5 5.5l-2 2" /><path d="M13 17.5 11 19.5A4 4 0 0 1 5.5 14l2-2" /></svg>${t("Linked post", "連結的文章")}</span>
-              <span class="ll-title">${escapeHtml(post.title)}</span>
-              <span class="ll-excerpt">${escapeHtml(post.description)}</span>
-            </a>`;
 }
 
 // One note: time on the left, text on the right, optional linked post.
@@ -815,91 +517,10 @@ if (fs.existsSync(NOTES_DIR)) {
 }
 
 // ---------------------------------------------------------------------------
-// Mentions and link cards, like Notion
-//   @slug, @category/slug, or a bare link to one of my posts inside a
-//   sentence  -> a mention: the post's title, with a preview card on hover
-//   a link alone on its own line -> a bookmark card. My posts: built from
-//   the post. Other sites: title, description, image and icon read from the
-//   page at build time.
-//   A bare link to another site inside a sentence -> its icon and title.
-// Links to my own pages are written as %%BASE%%/..., filled in per page.
+// Link previews for mentions and cards (the cards themselves: lib/render.js).
+// Other sites' title, description, image and icon are read at build time.
 // ---------------------------------------------------------------------------
 const LINK_CACHE = ".cache/link-previews.json"; // so `pnpm dev` does not refetch on every save
-const OWN_SITE = /^https?:\/\/(?:www\.)?foodchain\.dev(?=\/|$)/i;
-
-function atBase(html, base) {
-  return html.replace(/%%BASE%%/g, base);
-}
-
-function ownPost(href) {
-  const m = String(href)
-    .replace(OWN_SITE, "")
-    .match(/^\/?posts\/([\w-]+)\/([\w.-]+?)(?:\.html)?\/?(?:[?#].*)?$/);
-  return m ? posts.find((p) => p.category === m[1] && p.slug === m[2]) || null : null;
-}
-
-function postByMention(ref) {
-  if (ref.includes("/")) {
-    const [c, s] = ref.split("/");
-    return posts.find((p) => p.category === c && p.slug === s) || null;
-  }
-  const hits = posts.filter((p) => p.slug === ref);
-  return hits.length === 1 ? hits[0] : null;
-}
-
-const decodeAttr = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-const isExternal = (href) => /^https?:\/\//i.test(href) && !OWN_SITE.test(href);
-const hostOf = (href) => new URL(href).hostname.replace(/^www\./, "");
-function shortUrl(href) {
-  const u = new URL(href);
-  const rest = (u.pathname + u.search).replace(/\/$/, "");
-  const s = u.hostname.replace(/^www\./, "") + rest;
-  return s.length > 48 ? `${s.slice(0, 47)}…` : s;
-}
-// bare link: the text is the URL itself (linkify, or <url>)
-function isBare(href, text) {
-  const t = decodeAttr(text).trim().replace(/\/$/, "");
-  const h = href.replace(/\/$/, "");
-  return t === h || `http://${t}` === h || `https://${t}` === h;
-}
-
-const zhAttr = (p) => (p.lang === "zh" ? ' lang="zh-Hant"' : "");
-const postDateText = (p) => (p.lang === "zh" ? `${zhDate(p.date)} · ${p.minutes} 分鐘` : `${formatLong(p.date)} · ${p.minutes} min read`);
-const PAGE_ICON = '<svg class="mention-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" /></svg>';
-const favicon = (src, cls) =>
-  src ? `<img class="${cls}" src="${escapeHtml(src)}" alt="" width="16" height="16" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />` : "";
-
-function postMention(p) {
-  return `<a class="mention" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}>${PAGE_ICON}<span class="mention-title">${escapeHtml(p.title)}</span><span class="mention-card" aria-hidden="true"><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.category)} · ${postDateText(p)}</small>${p.description ? `<i>${escapeHtml(p.description)}</i>` : ""}</span></a>`;
-}
-
-function postBookmark(p) {
-  return `<a class="bookmark own" href="%%BASE%%/posts/${p.category}/${p.slug}.html"${zhAttr(p)}><span class="bm-text"><span class="bm-kicker">${SITE_NAME} · ${escapeHtml(p.category)}</span><span class="bm-title">${escapeHtml(p.title)}</span>${p.description ? `<span class="bm-desc">${escapeHtml(p.description)}</span>` : ""}<span class="bm-url">${postDateText(p)}</span></span></a>`;
-}
-
-function linkMention(href, pv) {
-  const title = pv && pv.title ? (pv.title.length > 70 ? `${pv.title.slice(0, 69)}…` : pv.title) : shortUrl(href);
-  return `<a class="mention ext" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(href)}">${favicon(pv && pv.icon, "mention-favicon")}<span class="mention-title">${escapeHtml(title)}</span></a>`;
-}
-
-function linkBookmark(href, pv, text) {
-  const title = (pv && pv.title) || (isBare(href, text) ? hostOf(href) : decodeAttr(text.replace(/<[^>]+>/g, "")));
-  return `<a class="bookmark" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="bm-text"><span class="bm-title">${escapeHtml(title)}</span>${pv && pv.description ? `<span class="bm-desc">${escapeHtml(pv.description)}</span>` : ""}<span class="bm-url">${favicon(pv && pv.icon, "bm-favicon")}${escapeHtml(shortUrl(href))}</span></span>${pv && pv.image ? `<span class="bm-image"><img src="${escapeHtml(pv.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" /></span>` : ""}</a>`;
-}
-
-// links as markdown-it writes them (external ones open in a new tab)
-const A_OPEN = '<a href="([^"]+)"(?: target="_blank" rel="noopener noreferrer")?>';
-// (the text may hold tags such as <em>, but not another link)
-const BOOKMARK_RE = new RegExp(`<p>\\s*${A_OPEN}((?:(?!<\\/?a\\b)[\\s\\S])*?)<\\/a>\\s*<\\/p>`, "g");
-const INLINE_RE = new RegExp(`${A_OPEN}([^<]*)<\\/a>`, "g");
-
-// External URLs that need a preview: bookmarks, and bare inline links
-function externalLinks(html) {
-  const urls = new Set();
-  for (const m of html.matchAll(BOOKMARK_RE)) if (isExternal(decodeAttr(m[1]))) urls.add(decodeAttr(m[1]));
-  for (const m of html.matchAll(INLINE_RE)) if (isExternal(decodeAttr(m[1])) && isBare(decodeAttr(m[1]), m[2])) urls.add(decodeAttr(m[1]));
-  return urls;
-}
 
 async function loadPreviews(htmls) {
   const cache = readJson(LINK_CACHE) || {};
@@ -925,55 +546,8 @@ async function loadPreviews(htmls) {
   return cache;
 }
 
-// Turn links and @mentions into mentions and cards; returns the new HTML and
-// the posts it mentions (so those posts can list the note as a backlink).
-function enrich(html, previews) {
-  const mentioned = new Set();
-  html = html.replace(BOOKMARK_RE, (whole, rawHref, text) => {
-    const href = decodeAttr(rawHref);
-    const p = ownPost(href);
-    if (p) {
-      mentioned.add(p);
-      return postBookmark(p);
-    }
-    return isExternal(href) ? linkBookmark(href, previews[href], text) : whole;
-  });
-  html = html.replace(INLINE_RE, (whole, rawHref, text) => {
-    const href = decodeAttr(rawHref);
-    if (!isBare(href, text)) return whole;
-    const p = ownPost(href);
-    if (p) {
-      mentioned.add(p);
-      return postMention(p);
-    }
-    return isExternal(href) ? linkMention(href, previews[href]) : whole;
-  });
-  // @mentions in text, not inside links, code or math
-  let skip = 0;
-  let mathDepth = 0;
-  html = html
-    .split(/(<[^>]+>)/)
-    .map((part) => {
-      if (part.startsWith("<")) {
-        if (mathDepth) {
-          if (/^<span\b/.test(part)) mathDepth++;
-          else if (part === "</span>") mathDepth--;
-        } else if (/^<span class="katex/.test(part)) mathDepth = 1;
-        else if (/^<(a|code|pre|kbd)\b/.test(part)) skip++;
-        else if (/^<\/(a|code|pre|kbd)>/.test(part)) skip--;
-        return part;
-      }
-      if (skip || mathDepth || !part.includes("@")) return part;
-      return part.replace(/(^|[\s(（「『，、：；])@([A-Za-z0-9_-]+(?:\/[\w-]+(?:\.[\w-]+)*)?)/g, (whole, pre, ref) => {
-        const p = postByMention(ref);
-        if (!p) return whole;
-        mentioned.add(p);
-        return pre + postMention(p);
-      });
-    })
-    .join("");
-  return { html, mentioned };
-}
+// Mentions and link cards (lib/render.js), resolved against all my posts
+const enrich = (html, previews) => enrichWith(html, { posts, previews, siteName: SITE_NAME });
 
 const guideMd = fs.existsSync("docs/writing-guide.md") ? fm(fs.readFileSync("docs/writing-guide.md", "utf-8")) : null;
 const guideHtml = guideMd ? renderMarkdown(guideMd.body) : "";
@@ -1028,12 +602,8 @@ function prevNext(post, base) {
 for (const post of posts) {
   const base = "../..";
   const key = `${post.category}/${post.slug}`;
-  const zh = post.lang === "zh";
-  const sep = '<span class="sep">·</span><wbr>'; // <wbr>: the line may break after a dot
   const kicker = `<a href="${base}/categories/${escapeHtml(post.category)}.html">${catLabel(post.category)}</a>`;
-  const byline = zh
-    ? `<span class="part">文／鍾富全</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${zhDate(post.date)}</time>${sep}<span class="part">閱讀約 ${post.minutes} 分鐘</span>`
-    : `<span class="part">By ${SITE_NAME}</span>${sep}<time class="part" datetime="${isoDate(post.date)}">${formatLong(post.date)}</time>${sep}<span class="part">${post.minutes} min read</span>`;
+  const byline = postByline(post, SITE_NAME);
   const rel = `posts/${post.category}/${post.slug}.html`;
   sitemapPaths.push(rel);
   writePage(rel, {
@@ -1472,6 +1042,73 @@ if (guideMd) {
   );
   fs.copyFileSync("resume.css", `${DIST_DIR}/resume.css`);
   console.log(`Built: resume.html (${sections.map((s) => `${s.items.length} ${s.id}`).join(", ")})`);
+}
+
+// Editor (/editor/): write a post or note in the browser with the site's own
+// preview, keep drafts and publish, all on this computer. Built only when
+// EDITOR=1 (`pnpm dev` sets it), so it is never part of the public site; the
+// dev server (scripts/editor-api.js) reads and writes the files. See docs/editor.md.
+if (process.env.EDITOR === "1") {
+  const dir = path.join(DIST_DIR, "editor");
+  fs.mkdirSync(dir, { recursive: true });
+  // One file with markdown-it, highlight.js, KaTeX and lib/render.js, the
+  // versions in node_modules, so the preview renders like this build does.
+  const { build: bundle } = await import("esbuild");
+  await bundle({
+    entryPoints: ["editor/editor.js"],
+    outfile: path.join(dir, "editor.js"),
+    bundle: true,
+    format: "esm",
+    minify: true,
+    target: "es2020",
+    legalComments: "none",
+    logLevel: "warning",
+  });
+  fs.copyFileSync("editor/editor.css", path.join(dir, "editor.css"));
+  const version = createHash("sha256")
+    .update(fs.readFileSync(path.join(dir, "editor.js")))
+    .update(fs.readFileSync(path.join(dir, "editor.css")))
+    .digest("hex")
+    .slice(0, 10);
+  fs.writeFileSync(path.join(dir, "index.html"), fill(fs.readFileSync("editor/index.html", "utf-8"), { version }));
+
+  // The preview is a real page of the site: the editor fills in .content.
+  // It runs no scripts (the iframe is sandboxed); links open in a new tab.
+  const previewPage = renderPage({
+    title: `Preview | ${SITE_NAME}`,
+    description: "",
+    content: "",
+    base: "..",
+    layout: "read",
+    nav: "blog",
+    path: "editor/preview.html",
+    barTitle: t("Writing", "文章"),
+  }).replace(
+    "</head>",
+    `  <meta name="robots" content="noindex, nofollow" />
+    <base target="_blank" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${KATEX_VERSION}/dist/katex.min.css" />
+  </head>`
+  );
+  fs.writeFileSync(path.join(dir, "preview.html"), previewPage);
+
+  // What the preview needs to show @mentions and link cards
+  const siteData = {
+    siteUrl: SITE_URL,
+    siteName: SITE_NAME,
+    posts: posts.map((p) => ({
+      category: p.category,
+      slug: p.slug,
+      title: p.title,
+      description: p.description,
+      date: isValidDate(p.date) ? p.date.toISOString() : null,
+      minutes: p.minutes,
+      lang: p.lang,
+    })),
+    previews,
+  };
+  fs.writeFileSync(path.join(dir, "site-data.json"), JSON.stringify(siteData));
+  console.log("Built: editor/ (index.html, editor.js, editor.css, preview.html, site-data.json)");
 }
 
 // Feeds + static assets
