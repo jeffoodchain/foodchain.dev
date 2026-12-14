@@ -8,7 +8,7 @@ import { spawn } from "child_process";
 
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = path.resolve("dist");
-const WATCH = ["posts", "notes", "templates", "styles.css", "build.js"];
+const WATCH = ["posts", "notes", "templates", "styles.css", "build.js", "lib", "editor"];
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -101,7 +101,14 @@ const server = http.createServer((req, res) => {
     res.writeHead(403).end("forbidden");
     return;
   }
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+    // /editor -> /editor/ (like GitHub Pages), so relative links resolve
+    if (!url.pathname.endsWith("/")) {
+      res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end();
+      return;
+    }
+    file = path.join(file, "index.html");
+  }
   if (!fs.existsSync(file) && fs.existsSync(`${file}.html`)) file = `${file}.html`;
 
   if (!fs.existsSync(file)) {

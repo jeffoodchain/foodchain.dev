@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Editor · foodchain.dev</title>
+    <!-- Not for search engines; the page is also left out of the nav and the sitemap. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Scripts only from this site; the token can only be sent to GitHub's API. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="editor.css?v={{version}}" />
+    <script type="module" src="editor.js?v={{version}}"></script>
+  </head>
+  <body>
+    <header class="ed-bar">
+      <a class="ed-home" href="../" title="foodchain.dev"><span class="ed-seal" aria-hidden="true">食</span><span class="ed-home-text">Editor</span></a>
+      <div class="ed-mode" role="group" aria-label="What to write">
+        <button type="button" data-mode="post" aria-pressed="true">Post</button>
+        <button type="button" data-mode="note" aria-pressed="false">Note</button>
+      </div>
+      <span class="ed-file" id="file-label">New post</span>
+      <span class="ed-status" id="status" role="status" aria-live="polite"></span>
+      <span class="ed-spacer"></span>
+      <button type="button" id="btn-new" title="Start a new post or note">New</button>
+      <button type="button" id="btn-open" title="Open a post or note from the site">Open…</button>
+      <button type="button" id="btn-account" title="GitHub token for publishing">Connect GitHub</button>
+      <button type="button" id="btn-publish" class="primary" title="Commit to main; the site rebuilds and it goes public">Publish</button>
+    </header>
+
+    <section class="ed-meta" id="meta-post" aria-label="Post details">
+      <label class="wide">Title <input id="f-title" type="text" autocomplete="off" placeholder="Sorting methods in Golang" /></label>
+      <label>Category <input id="f-category" type="text" list="categories" autocomplete="off" placeholder="tech" /></label>
+      <label>File name <input id="f-slug" type="text" autocomplete="off" placeholder="from the title" spellcheck="false" /></label>
+      <label>Date <input id="f-date" type="date" /></label>
+      <label>Language
+        <select id="f-lang">
+          <option value="">Auto</option>
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <label class="wide">Description <input id="f-description" type="text" autocomplete="off" placeholder="Optional: the line under the title, and the summary in lists" /></label>
+      <p class="ed-path" id="post-path"></p>
+    </section>
+
+    <section class="ed-meta" id="meta-note" aria-label="Note details" hidden>
+      <label class="wide">Linked post <input id="f-post" type="text" list="post-keys" autocomplete="off" placeholder="Optional, e.g. life/iteration" spellcheck="false" /></label>
+      <p class="ed-path" id="note-path"></p>
+    </section>
+
+    <datalist id="categories"></datalist>
+    <datalist id="post-keys"></datalist>
+
+    <div class="ed-switch" role="group" aria-label="Show">
+      <button type="button" data-pane="write" aria-pressed="true">Write</button>
+      <button type="button" data-pane="preview" aria-pressed="false">Preview</button>
+    </div>
+
+    <main class="ed-panes" data-pane="write">
+      <div class="ed-write">
+        <div class="ed-tools" role="toolbar" aria-label="Formatting">
+          <button type="button" data-wrap="**" title="Bold (Ctrl+B)"><b>B</b></button>
+          <button type="button" data-wrap="*" title="Italic + highlighter (Ctrl+I)"><i>I</i></button>
+          <button type="button" data-wrap="==" title="Highlighter"><span class="mk">ab</span></button>
+          <button type="button" data-wrap="`" title="Inline code"><code>`c`</code></button>
+          <button type="button" data-insert="code" title="Code block">{ }</button>
+          <button type="button" data-insert="link" title="Link (Ctrl+K)">Link</button>
+          <button type="button" data-wrap="$" title="Inline math">$x$</button>
+          <button type="button" data-insert="math" title="Display math">$$</button>
+          <button type="button" data-insert="note" title="Margin note">Note</button>
+          <button type="button" data-insert="image" title="Add a picture (or paste / drop one)">Image</button>
+          <span class="ed-spacer"></span>
+          <a href="../guide.html" target="_blank" rel="noopener">Guide</a>
+        </div>
+        <textarea id="body" spellcheck="true" placeholder="Write in Markdown. $x^2$ for math, ```go for code, paste a picture to add it."></textarea>
+      </div>
+      <div class="ed-preview">
+        <iframe id="preview" src="preview.html?v={{version}}" title="Preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+    </main>
+
+    <input type="file" id="image-file" accept="image/*" multiple hidden />
+
+    <dialog id="dlg-token">
+      <form method="dialog">
+        <h2>Connect GitHub</h2>
+        <p>Publishing commits the file to <code id="repo-name"></code> on <code>main</code>. The site rebuilds by itself, and the post is public about a minute later.</p>
+        <ol>
+          <li><a id="token-link" target="_blank" rel="noopener noreferrer">Make a fine-grained token</a> on GitHub.</li>
+          <li>Repository access: <b>Only select repositories</b>, then pick <b>foodchain.dev</b>.</li>
+          <li>Permissions: <b>Contents</b> set to <b>Read and write</b>. Nothing else is needed.</li>
+          <li>Paste it here.</li>
+        </ol>
+        <label class="wide">Token <input id="token-input" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" /></label>
+        <label class="check"><input id="token-remember" type="checkbox" /> Remember on this device (otherwise it is forgotten when this tab closes)</label>
+        <p class="ed-hint">The token stays in this browser. It is sent only to api.github.com, and it is never written to the repository.</p>
+        <p class="ed-error" id="token-error" hidden></p>
+        <menu>
+          <button type="button" id="token-forget" class="danger">Forget token</button>
+          <span class="ed-spacer"></span>
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button type="button" id="token-save" class="primary">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-open">
+      <form method="dialog">
+        <h2>Open</h2>
+        <input id="open-filter" type="search" placeholder="Filter" autocomplete="off" />
+        <ul id="open-list" class="ed-list"></ul>
+        <p class="ed-error" id="open-error" hidden></p>
+        <menu>
+          <span class="ed-spacer"></span>
+          <button value="cancel">Close</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-publish">
+      <form method="dialog">
+        <h2 id="publish-title">Publish?</h2>
+        <p>This commits to <code>main</code> and goes <b>public</b> on foodchain.dev about a minute later.</p>
+        <ul id="publish-files" class="ed-files"></ul>
+        <p class="ed-warn" id="publish-warn" hidden></p>
+        <p class="ed-error" id="publish-error" hidden></p>
+        <menu>
+          <span class="ed-spacer"></span>
+          <button value="cancel">Cancel</button>
+          <button type="button" id="publish-go" class="primary">Publish</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-done">
+      <form method="dialog">
+        <h2>Published</h2>
+        <p>The commit is on <code>main</code>. GitHub Pages rebuilds the site now, which usually takes a minute or two.</p>
+        <ul class="ed-links" id="done-links"></ul>
+        <menu>
+          <span class="ed-spacer"></span>
+          <button value="ok" class="primary">OK</button>
+        </menu>
+      </form>
+    </dialog>
+  </body>
+</html>
