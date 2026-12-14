@@ -2,3 +2,5 @@ node_modules/
 dist/
 .DS_Store
 .cache/
+# the editor's drafts and pasted pictures stay on this computer
+drafts/

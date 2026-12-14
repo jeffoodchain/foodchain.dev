@@ -27,7 +27,6 @@ const SITE_DESCRIPTION =
 
 // PR wall: public pull requests authored by this GitHub user.
 const GITHUB_USER = "jeffoodchain";
-const SITE_REPO = "jeffoodchain/foodchain.dev"; // the editor publishes here, on main
 const PR_SNAPSHOT = "prs.json"; // committed fallback, refreshed with `pnpm prs`
 const PR_CACHE = ".cache/prs.json"; // local cache so `pnpm dev` doesn't hit the API on every save
 const PR_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -1046,10 +1045,9 @@ if (guideMd) {
 }
 
 // Editor (/editor/): write a post or note in the browser with the site's own
-// preview, and publish it by committing to SITE_REPO. Built only when
-// EDITOR=1 (`pnpm dev` sets it), so it is never part of the public site.
-// Publishing needs a GitHub token that lives only in the writer's browser.
-// See docs/editor.md.
+// preview, keep drafts and publish, all on this computer. Built only when
+// EDITOR=1 (`pnpm dev` sets it), so it is never part of the public site; the
+// dev server (scripts/editor-api.js) reads and writes the files. See docs/editor.md.
 if (process.env.EDITOR === "1") {
   const dir = path.join(DIST_DIR, "editor");
   fs.mkdirSync(dir, { recursive: true });
@@ -1096,8 +1094,6 @@ if (process.env.EDITOR === "1") {
 
   // What the preview needs to show @mentions and link cards
   const siteData = {
-    repo: SITE_REPO,
-    branch: "main",
     siteUrl: SITE_URL,
     siteName: SITE_NAME,
     posts: posts.map((p) => ({

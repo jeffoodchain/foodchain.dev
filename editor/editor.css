@@ -126,9 +126,6 @@ button.primary {
 button.danger {
   color: var(--accent);
 }
-#btn-account.connected {
-  color: var(--ok);
-}
 
 .ed-mode,
 .ed-switch {
@@ -375,4 +372,24 @@ dialog label {
 .muted {
   color: var(--muted);
   padding: 8px 10px;
+}
+
+.ed-list-head {
+  padding: 10px 4px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ed-log {
+  max-height: 160px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 8px;
+  font: 12px/1.45 "IBM Plex Mono", ui-monospace, monospace;
+  white-space: pre-wrap;
+  background: rgba(127, 127, 127, 0.1);
+  border-radius: 6px;
+}
+.ed-log:empty {
+  display: none;
 }

@@ -1,10 +1,11 @@
-// The editor at /editor/: write a post or a note, see it exactly as the site
-// will show it, and publish it by committing to the repository.
+// The editor at http://localhost:3000/editor/ (`pnpm dev` only): write a post
+// or a note, see it exactly as the site will show it, keep drafts, and publish.
 //
 // The preview runs lib/render.js, the same code build.js uses, with the same
-// markdown-it, highlight.js and KaTeX versions (esbuild bundles them from
-// node_modules when the site is built). Publishing goes through GitHub's API
-// with a fine-grained token that stays in this browser.
+// markdown-it, highlight.js and KaTeX (esbuild bundles them from node_modules).
+// Files are read and written by the dev server (scripts/editor-api.js):
+//   drafts/   your drafts and pasted pictures; gitignored, never public
+//   posts/, notes/   where Publish writes; then it can commit and push
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import katex from "@traptitech/markdown-it-katex";
@@ -14,7 +15,6 @@ import {
   createRenderer, enrich, atBase, sheet, tocBlock, catLabel, postByline, readingMinutes, detectLang, htmlLang,
   t, tpeParts, tpeZh, linkedPost, escapeHtml,
 } from "../lib/render.js";
-import { GitHub, fileToBase64 } from "./github.js";
 import { frontMatter, ymd, taipeiNow, slugFromTitle } from "./frontmatter.js";
 
 const { renderMarkdown } = createRenderer({ MarkdownIt, hljs, katex, mark });
@@ -22,26 +22,23 @@ const { renderMarkdown } = createRenderer({ MarkdownIt, hljs, katex, mark });
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 
-const TOKEN_KEY = "editor:github-token";
-const DRAFT_KEY = "editor:draft";
+const CURRENT_KEY = "editor:current-draft"; // which draft this browser was on
 const POST_KEYS = ["title", "date", "category", "lang", "description"];
 const NOTE_KEYS = ["date", "post"];
 
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-let site = { repo: "jeffoodchain/foodchain.dev", branch: "main", siteUrl: "https://foodchain.dev", siteName: "Fu-Chuan Chung", posts: [], previews: {} };
+let site = { siteUrl: "https://foodchain.dev", siteName: "Fu-Chuan Chung", posts: [], previews: {} };
 const state = {
   mode: "post",
-  // the file opened from GitHub: { path, sha, extra: {key: value}, dateRaw }
+  draftId: "",
+  // the published file this draft edits: { path, extra: {key: value}, dateRaw, date }
   opened: null,
   slugTouched: false,
-  // pictures pasted or picked, not yet in the repository: name -> { file, url, uploaded }
-  images: new Map(),
+  savedText: "", // what is on disk in drafts/, to know when to save
+  publishedText: "", // the text as last opened or published
 };
-
-// the text as last opened or published, to tell whether there is unpublished work
-let publishedBody = "";
 
 const fields = {
   title: $("#f-title"),
@@ -56,43 +53,24 @@ const body = $("#body");
 const frame = $("#preview");
 
 // ---------------------------------------------------------------------------
-// Token (sessionStorage, or localStorage when "remember" is ticked)
+// The dev server
 // ---------------------------------------------------------------------------
-function getToken() {
+async function api(method, route, data) {
+  const res = await fetch(`/__editor/${route}`, {
+    method,
+    headers: { "X-Editor": "1", ...(data ? { "Content-Type": "application/json" } : {}) },
+    body: data ? JSON.stringify(data) : undefined,
+    cache: "no-store",
+  });
+  let json = {};
   try {
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
-  } catch (_) {
-    return "";
+    json = await res.json();
+  } catch (_) {}
+  if (!res.ok) {
+    if (res.status === 404 && !json.error) throw new Error("The editor needs `pnpm dev` running (it is not on the public site).");
+    throw Object.assign(new Error(json.error || `${res.status} ${res.statusText}`), { partial: json.partial });
   }
-}
-function setToken(token, remember) {
-  sessionStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(TOKEN_KEY);
-  if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
-  refreshAccount();
-}
-const github = () => new GitHub({ token: getToken(), repo: site.repo, branch: site.branch });
-
-let account = "";
-async function refreshAccount() {
-  const btn = $("#btn-account");
-  if (!getToken()) {
-    account = "";
-    btn.textContent = "Connect GitHub";
-    btn.classList.remove("connected");
-    return;
-  }
-  btn.textContent = "GitHub…";
-  try {
-    const me = await github().user();
-    account = me.login;
-    btn.textContent = `@${me.login}`;
-    btn.classList.add("connected");
-  } catch (err) {
-    account = "";
-    btn.textContent = "Token not working";
-    btn.classList.remove("connected");
-  }
+  return json;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,15 +94,21 @@ function noteSlugNow() {
   return `${day}-${time.replace(":", "")}`;
 }
 
+function draftLabel() {
+  if (state.mode === "post") return fields.title.value.trim() || "Untitled post";
+  const first = body.value.trim().split("\n")[0] || "";
+  return `Note: ${first.slice(0, 40) || "empty"}`;
+}
+
 function showPaths() {
   const pp = postPath();
   $("#post-path").textContent = pp
-    ? `${pp}${state.opened && state.opened.path !== pp ? `  (moved from ${state.opened.path})` : ""}`
+    ? `Publishes to ${pp}${state.opened && state.opened.path !== pp ? `  (moved from ${state.opened.path})` : ""}`
     : "Pick a category and a file name (letters, numbers, - and _).";
   $("#note-path").textContent = state.opened
-    ? state.opened.path
-    : `notes/${noteSlugNow()}.md (the time you publish, Taipei)`;
-  $("#file-label").textContent = state.opened ? state.opened.path : state.mode === "post" ? "New post" : "New note";
+    ? `Publishes to ${state.opened.path}`
+    : `Publishes to notes/${noteSlugNow()}.md (the time you publish, Taipei)`;
+  $("#file-label").textContent = state.opened ? `Editing ${state.opened.path}` : state.mode === "post" ? "New post" : "New note";
 }
 
 function setMode(mode) {
@@ -154,31 +138,26 @@ function frameDoc() {
   }
 }
 
-// Pictures: posts write `img/x.png` (posts/img/x.png). Not yet published ones
-// are shown from memory.
+// Pictures: `img/x.png` is posts/img/x.png once published; pictures pasted
+// into a draft are still in drafts/img/.
+const draftImages = new Set();
 function fixImages(html) {
-  return html.replace(/src="\.\.\/img\/([^"]+)"/g, (whole, name) => {
-    const img = state.images.get(decodeURIComponent(name.replace(/&amp;/g, "&")));
-    return img ? `src="${img.url}"` : `src="../posts/img/${name}"`;
-  });
-}
-
-function sitePosts() {
-  return site.posts;
+  return html.replace(/src="\.\.\/img\/([^"]+)"/g, (whole, name) =>
+    draftImages.has(decodeURIComponent(name.replace(/&amp;/g, "&"))) ? `src="/__editor/img/${name}"` : `src="../posts/img/${name}"`
+  );
 }
 
 function renderPost(text) {
   const raw = renderMarkdown(text);
   const lang = detectLang(fields.lang.value, raw);
   const minutes = readingMinutes(raw);
-  const html = enrich(raw, { posts: sitePosts(), previews: site.previews, siteName: site.siteName }).html;
+  const html = enrich(raw, { posts: site.posts, previews: site.previews, siteName: site.siteName }).html;
   const base = "..";
   const category = fields.category.value.trim() || "tech";
   const date = new Date(fields.date.value || todayTaipei());
-  const kicker = `<a href="${base}/categories/${escapeHtml(category)}.html">${catLabel(category)}</a>`;
   const summary = fields.description.value.trim();
   const content = sheet({
-    kicker,
+    kicker: `<a href="${base}/categories/${escapeHtml(category)}.html">${catLabel(category)}</a>`,
     title: escapeHtml(fields.title.value.trim() || "Untitled"),
     dek: summary ? escapeHtml(summary) : "",
     byline: postByline({ date, minutes, lang }, site.siteName),
@@ -187,24 +166,19 @@ function renderPost(text) {
     lang,
     cls: "post",
   });
-  return { content, lang, layout: "read", words: minutes };
-}
-
-function noteDate() {
-  if (state.opened && state.opened.date) return state.opened.date;
-  return new Date();
+  return { content, lang, layout: "read", minutes };
 }
 
 function renderNote(text) {
   const raw = renderMarkdown(text);
   const lang = detectLang("", raw);
-  const html = enrich(raw, { posts: sitePosts(), previews: site.previews, siteName: site.siteName }).html;
+  const html = enrich(raw, { posts: site.posts, previews: site.previews, siteName: site.siteName }).html;
   const base = "..";
-  const date = noteDate();
+  const date = (state.opened && state.opened.date) || new Date();
   const p = tpeParts(date);
   const z = tpeZh(date);
   const key = fields.post.value.trim().replace(/^posts\//, "").replace(/\.(md|html)$/, "");
-  const quote = key ? sitePosts().find((x) => `${x.category}/${x.slug}` === key) : null;
+  const quote = key ? site.posts.find((x) => `${x.category}/${x.slug}` === key) : null;
   // the same markup as a note on notes.html (build.js: noteDays / noteEntry)
   const content = `<div class="card-page">
           <div class="log">
@@ -222,14 +196,14 @@ function renderNote(text) {
         </section>
           </div>
         </div>`;
-  return { content, lang, layout: "single", words: readingMinutes(raw), unknownPost: key && !quote ? key : "" };
+  return { content, lang, layout: "single", minutes: readingMinutes(raw), unknownPost: key && !quote ? key : "" };
 }
 
 let timer = 0;
 function schedule() {
   clearTimeout(timer);
   timer = setTimeout(render, 120);
-  saveDraftSoon();
+  saveSoon();
 }
 
 function render() {
@@ -243,14 +217,14 @@ function render() {
     target.innerHTML = out.content;
     const bar = doc.querySelector(".crumb-page");
     if (bar) bar.innerHTML = state.mode === "post" ? t("Writing", "文章") : t("Notes", "筆記");
-    setStatus(out.unknownPost ? `No post called ${out.unknownPost}` : `${out.words} min read`, !!out.unknownPost);
+    setStatus(out.unknownPost ? `No post called ${out.unknownPost}` : `${out.minutes} min read${saveNote()}`, !!out.unknownPost);
   } catch (err) {
     setStatus(`Preview error: ${err.message}`, true);
   }
 }
 
-// The site's colours and interface language, as the site itself would pick them
-// (the preview runs no scripts of its own)
+// The site's colours and interface language, as the site itself picks them
+// (the preview frame runs no scripts of its own)
 function themeFrame() {
   const doc = frameDoc();
   if (!doc) return;
@@ -277,11 +251,10 @@ body.addEventListener("scroll", () => {
   const el = doc && doc.scrollingElement;
   if (!el) return;
   const max = body.scrollHeight - body.clientHeight;
-  const ratio = max > 0 ? body.scrollTop / max : 0;
-  el.scrollTop = ratio * (el.scrollHeight - el.clientHeight);
+  el.scrollTop = (max > 0 ? body.scrollTop / max : 0) * (el.scrollHeight - el.clientHeight);
 });
 
-// Status line: the reading time, or a message that stays for a few seconds
+// Status line: reading time and draft state, or a message for a few seconds
 let holdUntil = 0;
 function setStatus(text, bad = false, hold = false) {
   if (!hold && Date.now() < holdUntil) return;
@@ -295,49 +268,101 @@ function setStatus(text, bad = false, hold = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Draft, kept in this browser so a closed tab loses nothing
+// Drafts: drafts/<id>.json on this computer, saved as you type
 // ---------------------------------------------------------------------------
-let draftTimer = 0;
-function saveDraftSoon() {
-  clearTimeout(draftTimer);
-  draftTimer = setTimeout(saveDraft, 400);
-}
-function saveDraft() {
-  const draft = {
+function draftData() {
+  return {
+    label: draftLabel(),
     mode: state.mode,
     slugTouched: state.slugTouched,
     opened: state.opened && { ...state.opened, date: state.opened.date ? state.opened.date.toISOString() : null },
+    publishedText: state.publishedText,
     body: body.value,
-    publishedBody,
     fields: Object.fromEntries(Object.entries(fields).map(([k, el]) => [k, el.value])),
   };
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch (_) {}
 }
-function loadDraft() {
-  let d = null;
-  try {
-    d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-  } catch (_) {}
-  if (!d) return false;
+
+const snapshot = () => JSON.stringify({ ...draftData(), label: "" });
+let saveTimer = 0;
+let saving = null;
+let saveError = "";
+
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraft, 800);
+}
+
+function newDraftId() {
+  const { day, time } = taipeiNow();
+  return `${day}-${time.replace(":", "")}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+async function saveDraft({ force = false } = {}) {
+  clearTimeout(saveTimer);
+  const empty = !body.value.trim() && !fields.title.value.trim();
+  if (!force && (snapshot() === state.savedText || (empty && !state.draftId))) return;
+  if (!state.draftId) state.draftId = newDraftId();
+  const snap = snapshot();
+  const id = state.draftId;
+  saving = api("PUT", `draft?id=${encodeURIComponent(id)}`, draftData())
+    .then(() => {
+      state.savedText = snap;
+      saveError = "";
+      localStorage.setItem(CURRENT_KEY, id);
+    })
+    .catch((err) => {
+      saveError = err.message;
+    })
+    .finally(() => {
+      saving = null;
+      render();
+    });
+  return saving;
+}
+
+function saveNote() {
+  if (saveError) return ` · Not saved: ${saveError}`;
+  if (!state.draftId) return "";
+  return snapshot() === state.savedText ? " · Draft saved" : " · Saving…";
+}
+
+function applyDraft(d, id) {
+  for (const el of Object.values(fields)) el.value = "";
   for (const [k, v] of Object.entries(d.fields || {})) if (fields[k]) fields[k].value = v;
   body.value = d.body || "";
-  publishedBody = d.publishedBody || "";
+  state.draftId = id;
   state.slugTouched = !!d.slugTouched;
+  state.publishedText = d.publishedText || "";
   state.opened = d.opened ? { ...d.opened, date: d.opened.date ? new Date(d.opened.date) : null } : null;
   setMode(d.mode === "note" ? "note" : "post");
-  return true;
+  state.savedText = snapshot();
+  findDraftImages();
+}
+
+async function openDraft(id) {
+  const d = await api("GET", `draft?id=${encodeURIComponent(id)}`);
+  await leaveCurrent();
+  applyDraft(d, id);
+  localStorage.setItem(CURRENT_KEY, id);
+  setStatus("Draft opened", false, true);
+}
+
+// Before switching to something else: save what is here
+async function leaveCurrent() {
+  await saveDraft();
+  if (saving) await saving;
 }
 
 function clearEditor(mode = state.mode) {
   for (const el of Object.values(fields)) el.value = "";
   fields.date.value = todayTaipei();
   body.value = "";
+  state.draftId = "";
   state.opened = null;
   state.slugTouched = false;
-  for (const img of state.images.values()) URL.revokeObjectURL(img.url);
-  state.images.clear();
+  state.publishedText = "";
+  state.savedText = "";
+  localStorage.removeItem(CURRENT_KEY);
   setMode(mode);
   body.focus();
 }
@@ -372,11 +397,9 @@ function insertBlock(kind) {
   const nl = lineStart() ? "" : "\n\n";
   const sel = body.value.slice(body.selectionStart, body.selectionEnd);
   if (kind === "code") {
-    const code = sel || "";
-    insertText(`${nl}\`\`\`go\n${code}\n\`\`\`\n`, nl.length + 3, nl.length + 5);
+    insertText(`${nl}\`\`\`go\n${sel}\n\`\`\`\n`, nl.length + 3, nl.length + 5);
   } else if (kind === "math") {
-    const tex = sel || "";
-    insertText(`${nl}$$\n${tex}\n$$\n`, nl.length + 3, nl.length + 3 + tex.length);
+    insertText(`${nl}$$\n${sel}\n$$\n`, nl.length + 3, nl.length + 3 + sel.length);
   } else if (kind === "note") {
     insertText(`${nl}> [!note]\n> ${sel}`, nl.length + 12 + sel.length);
   } else if (kind === "link") {
@@ -397,27 +420,55 @@ function indent(out) {
   insertText(changed, 0, changed.length);
 }
 
-// Pictures: kept in memory until published, then committed to posts/img/
+// Pictures: saved to drafts/img/ right away, moved to posts/img/ on Publish
 function imageName(file) {
   const ext = (file.type.split("/")[1] || "png").replace("jpeg", "jpg").replace("svg+xml", "svg").replace(/[^a-z0-9]/g, "");
   const stem = (state.mode === "post" ? fields.slug.value.trim() : "note") || "img";
   return `${stem.replace(/[^A-Za-z0-9_-]/g, "-")}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ext}`;
 }
 
-function addImages(files) {
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function addImages(files) {
   const added = [];
   for (const file of files) {
     if (!file.type.startsWith("image/")) continue;
     const name = imageName(file);
-    state.images.set(name, { file, url: URL.createObjectURL(file), uploaded: false });
-    added.push(`![${file.name && !/^image\.\w+$/.test(file.name) ? file.name.replace(/\.[^.]+$/, "") : ""}](img/${name})`);
+    try {
+      await api("POST", "image", { name, base64: await fileToBase64(file) });
+    } catch (err) {
+      setStatus(`Could not save the picture: ${err.message}`, true, true);
+      continue;
+    }
+    draftImages.add(name);
+    const alt = file.name && !/^image\.\w+$/.test(file.name) ? file.name.replace(/\.[^.]+$/, "") : "";
+    added.push(`![${alt}](img/${name})`);
     if (file.size > 2 * 1024 * 1024) setStatus(`${name} is ${(file.size / 1048576).toFixed(1)} MB; a smaller picture loads faster`, true, true);
   }
   if (added.length) insertText(`${lineStart() ? "" : "\n\n"}${added.join("\n\n")}\n`);
 }
 
+// Pictures the text uses, by name
+const usedImages = () => [...new Set([...body.value.matchAll(/\(img\/([^)\s"]+)/g)].map((m) => decodeURIComponent(m[1])))];
+
+// After opening a draft: which of its pictures are still in drafts/img/
+async function findDraftImages() {
+  for (const name of usedImages()) {
+    try {
+      const res = await fetch(`/__editor/img/${encodeURIComponent(name)}`, { method: "HEAD", headers: { "X-Editor": "1" }, cache: "no-store" });
+      if (res.ok) draftImages.add(name);
+    } catch (_) {}
+  }
+  render();
+}
+
 // ---------------------------------------------------------------------------
-// Open a post or note from the repository
+// Open: drafts, posts and notes in this folder
 // ---------------------------------------------------------------------------
 async function openDialog() {
   const dlg = $("#dlg-open");
@@ -428,23 +479,34 @@ async function openDialog() {
   $("#open-filter").value = "";
   dlg.showModal();
   try {
-    const { map } = await github().files();
-    const titles = new Map(site.posts.map((p) => [`posts/${p.category}/${p.slug}.md`, p.title]));
-    const items = [...map.keys()]
-      .filter((p) => /^posts\/(?!img\/)[^/]+\/[^/]+\.md$/.test(p) || /^notes\/(?!readme)[^/]+\.md$/i.test(p))
-      .sort((a, b) => (a.startsWith("notes/") === b.startsWith("notes/") ? b.localeCompare(a) : a.startsWith("notes/") ? 1 : -1))
-      .map((path) => ({ path, sha: map.get(path), label: titles.get(path) || path }));
+    const { posts, notes, drafts } = await api("GET", "files");
     list.innerHTML = "";
-    for (const it of items) {
+    const section = (title) => {
+      const li = document.createElement("li");
+      li.className = "ed-list-head";
+      li.textContent = title;
+      list.append(li);
+    };
+    const item = (label, sub, onClick) => {
       const li = document.createElement("li");
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.innerHTML = `<span>${escapeHtml(it.label)}</span><small>${escapeHtml(it.path)}</small>`;
-      btn.dataset.search = `${it.label} ${it.path}`.toLowerCase();
-      btn.addEventListener("click", () => openFile(it.path).then(() => dlg.close(), (e) => showError(err, e)));
+      btn.innerHTML = `<span>${escapeHtml(label)}</span><small>${escapeHtml(sub)}</small>`;
+      btn.dataset.search = `${label} ${sub}`.toLowerCase();
+      btn.addEventListener("click", () => onClick().then(() => dlg.close(), (e) => showError(err, e)));
       li.append(btn);
       list.append(li);
+    };
+    if (drafts.length) {
+      section("Drafts (only on this computer)");
+      for (const d of drafts) item(d.title, `drafts/${d.id}.json${d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString()}` : ""}`, () => openDraft(d.id));
     }
+    section("Posts");
+    posts.sort((a, b) => a.path.localeCompare(b.path));
+    for (const p of posts) item(p.title || p.path, p.path, () => openFile(p.path));
+    section("Notes");
+    notes.sort((a, b) => b.path.localeCompare(a.path));
+    for (const n of notes) item(n.path.slice(6, -3), n.path, () => openFile(n.path));
   } catch (e) {
     list.innerHTML = "";
     showError(err, e);
@@ -457,19 +519,20 @@ $("#open-filter").addEventListener("input", (e) => {
 });
 
 async function openFile(path) {
-  if (isDirty() && !confirm("Replace what is in the editor now? (It is not published.)")) return;
-  const { text, sha } = await github().readText(path);
+  const { text } = await api("GET", `file?path=${encodeURIComponent(path)}`);
+  await leaveCurrent();
   const { attributes, body: md, frontmatter } = fm(text);
   const isNote = path.startsWith("notes/");
   const known = isNote ? NOTE_KEYS : POST_KEYS;
+  // front matter the editor has no field for (e.g. a note's type and tags) is kept as is
   const extra = Object.fromEntries(Object.entries(attributes).filter(([k]) => !known.includes(k)));
-  const dateRaw = (String(frontmatter || "").match(/^date:\s*(.+?)\s*$/m) || [])[1] || "";
   clearEditor(isNote ? "note" : "post");
   if (isNote) {
-    fields.post.value = attributes.post ? String(attributes.post) : "";
+    const dateRaw = ((String(frontmatter || "").match(/^date:\s*(.+?)\s*$/m) || [])[1] || "").replace(/^["']|["']$/g, "");
     const slug = path.slice(6, -3);
-    const date = new Date(attributes.date || slug.replace(/^(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2}).*/, "$1T$2:$3:00+08:00"));
-    state.opened = { path, sha, extra, dateRaw: dateRaw.replace(/^["']|["']$/g, ""), date: Number.isNaN(date.getTime()) ? null : date };
+    const date = new Date(dateRaw || slug.replace(/^(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2}).*/, "$1T$2:$3:00+08:00"));
+    fields.post.value = attributes.post ? String(attributes.post) : "";
+    state.opened = { path, extra, dateRaw, date: Number.isNaN(date.getTime()) ? null : date };
   } else {
     const [, category, slug] = path.match(/^posts\/([^/]+)\/(.+)\.md$/);
     fields.title.value = attributes.title ? String(attributes.title) : "";
@@ -478,18 +541,16 @@ async function openFile(path) {
     fields.date.value = ymd(attributes.date);
     fields.lang.value = /^zh/i.test(attributes.lang || "") ? "zh" : /^en/i.test(attributes.lang || "") ? "en" : "";
     fields.description.value = attributes.description ? String(attributes.description) : "";
-    state.opened = { path, sha, extra, date: null };
+    state.opened = { path, extra, date: null };
     state.slugTouched = true;
   }
   body.value = md.replace(/^\n+/, "");
-  publishedBody = body.value;
+  state.publishedText = body.value;
+  // editing a published file starts a draft for it when you change something
+  state.draftId = "";
+  state.savedText = snapshot();
   setMode(isNote ? "note" : "post");
-  saveDraft();
   setStatus(`Opened ${path}`, false, true);
-}
-
-function isDirty() {
-  return body.value.trim() !== "" && body.value !== publishedBody;
 }
 
 function showError(el, e) {
@@ -498,9 +559,10 @@ function showError(el, e) {
 }
 
 // ---------------------------------------------------------------------------
-// Publish: one commit to main with the file (and any new pictures)
+// Publish: write the file into posts/ or notes/, then (by default) commit
+// just that file and push main. GitHub Pages rebuilds the site from the push.
 // ---------------------------------------------------------------------------
-function fileText() {
+function fileText(noteDateRaw) {
   const extra = state.opened ? Object.entries(state.opened.extra || {}) : [];
   const text = `${body.value.replace(/\s+$/, "")}\n`;
   if (state.mode === "post") {
@@ -515,7 +577,7 @@ function fileText() {
       ]) + text
     );
   }
-  return frontMatter([["date", state.notedDateRaw], ["post", fields.post.value.trim()], ...extra]) + text;
+  return frontMatter([["date", noteDateRaw], ["post", fields.post.value.trim()], ...extra]) + text;
 }
 
 let plan = null;
@@ -526,10 +588,9 @@ async function preparePublish() {
   const warn = $("#publish-warn");
   err.hidden = true;
   warn.hidden = true;
+  plan = null;
   $("#publish-go").disabled = true;
-  $("#publish-files").innerHTML = "<li class='muted'>Checking the repository…</li>";
-
-  if (!getToken()) return openTokenDialog();
+  $("#publish-files").innerHTML = "<li class='muted'>Checking…</li>";
   $("#publish-title").textContent = state.mode === "post" ? `Publish “${fields.title.value.trim() || "Untitled"}”?` : "Publish this note?";
   dlg.showModal();
 
@@ -541,50 +602,52 @@ async function preparePublish() {
     }
     if (!body.value.trim()) throw new Error("There is nothing to publish yet.");
 
-    const gh = github();
-    const { map } = await gh.files();
+    const [{ posts, notes }, gitInfo] = await Promise.all([api("GET", "files"), api("GET", "git")]);
+    const exists = new Set([...posts, ...notes].map((f) => f.path));
     const warnings = [];
     const deletes = [];
     let path;
-    let pageUrl;
+    let noteDateRaw = "";
     if (state.mode === "post") {
       path = postPath();
-      if (map.has(path) && (!state.opened || state.opened.path !== path)) {
+      if (exists.has(path) && (!state.opened || state.opened.path !== path)) {
         throw new Error(`${path} already exists. Open it to edit it, or pick another file name.`);
       }
-      if (state.opened && state.opened.path !== path && map.has(state.opened.path)) deletes.push(state.opened.path);
-      pageUrl = `${site.siteUrl}/posts/${fields.category.value.trim()}/${fields.slug.value.trim()}.html`;
+      if (state.opened && state.opened.path !== path && exists.has(state.opened.path)) deletes.push(state.opened.path);
     } else if (state.opened) {
       path = state.opened.path;
-      state.notedDateRaw = state.opened.dateRaw || (state.opened.date ? state.opened.date.toISOString() : "");
+      noteDateRaw = state.opened.dateRaw || (state.opened.date ? state.opened.date.toISOString() : "");
     } else {
       // notes/YYYY-MM-DD-HHMM.md in Taipei time; -2, -3... if taken (like `pnpm note`)
       const { day, time } = taipeiNow();
       let slug = `${day}-${time.replace(":", "")}`;
-      for (let n = 2; map.has(`notes/${slug}.md`); n++) slug = `${day}-${time.replace(":", "")}-${n}`;
+      for (let n = 2; exists.has(`notes/${slug}.md`); n++) slug = `${day}-${time.replace(":", "")}-${n}`;
       path = `notes/${slug}.md`;
-      state.notedDateRaw = `${day}T${time}:00+08:00`;
+      noteDateRaw = `${day}T${time}:00+08:00`;
     }
-    if (state.mode === "note") pageUrl = `${site.siteUrl}/${path.replace(/\.md$/, ".html")}`;
+    const pageUrl =
+      state.mode === "post"
+        ? `${site.siteUrl}/posts/${fields.category.value.trim()}/${fields.slug.value.trim()}.html`
+        : `${site.siteUrl}/${path.replace(/\.md$/, ".html")}`;
 
-    if (state.opened && map.has(state.opened.path) && map.get(state.opened.path) !== state.opened.sha) {
-      warnings.push(`${state.opened.path} changed on GitHub after you opened it. Publishing replaces those changes with what is here.`);
+    const images = usedImages().filter((n) => draftImages.has(n));
+
+    // the commit and push need git on main
+    const commitBox = $("#publish-commit");
+    if (gitInfo.branch && gitInfo.branch !== "main") {
+      commitBox.checked = false;
+      commitBox.disabled = true;
+      warnings.push(`Git is on "${gitInfo.branch}", so the file is only saved. Commit it on main to publish.`);
+    } else {
+      commitBox.disabled = !gitInfo.branch;
+      if (!gitInfo.branch) commitBox.checked = false;
     }
-    if (state.opened && !map.has(state.opened.path)) warnings.push(`${state.opened.path} is no longer on GitHub. Publishing adds it again.`);
 
-    // pictures this text uses that are not in the repository yet
-    const used = new Set([...body.value.matchAll(/\(img\/([^)\s"]+)/g)].map((m) => decodeURIComponent(m[1])));
-    const images = [...state.images.entries()].filter(([name, img]) => used.has(name) && !img.uploaded);
-    for (const [name] of images) if (map.has(`posts/img/${name}`)) throw new Error(`posts/img/${name} already exists.`);
-    const missing = [...used].filter((name) => !state.images.has(name) && !map.has(`posts/img/${name}`));
-    if (missing.length) warnings.push(`Not found in posts/img: ${missing.join(", ")}`);
-
-    const text = fileText();
-    plan = { path, text, deletes, images, pageUrl };
+    plan = { path, text: fileText(noteDateRaw), deletes, images, pageUrl, noteDateRaw };
     const li = (s) => `<li><code>${escapeHtml(s)}</code></li>`;
     $("#publish-files").innerHTML =
-      li(`${state.opened && state.opened.path === path ? "update" : "add"} ${path}`) +
-      images.map(([name]) => li(`add posts/img/${name}`)).join("") +
+      li(`${exists.has(path) ? "update" : "add"} ${path}`) +
+      images.map((name) => li(`add posts/img/${name}`)).join("") +
       deletes.map((d) => li(`delete ${d}`)).join("");
     if (warnings.length) {
       warn.innerHTML = warnings.map(escapeHtml).join("<br />");
@@ -605,38 +668,33 @@ async function publish() {
   go.disabled = true;
   go.textContent = "Publishing…";
   err.hidden = true;
+  const commit = $("#publish-commit").checked;
   try {
-    const files = [{ path: plan.path, text: plan.text }];
-    for (const [name, img] of plan.images) files.push({ path: `posts/img/${name}`, base64: await fileToBase64(img.file) });
     const title = state.mode === "post" ? fields.title.value.trim() : plan.path.slice(6, -3);
-    const verb = state.opened && state.opened.path === plan.path ? "Update" : state.opened ? "Move" : state.mode === "post" ? "Publish" : "Add";
-    const message = `${verb} ${state.mode} ${title}\n\nPublished from the editor (/editor/).`;
-    const commit = await github().commit({ message, files, deletes: plan.deletes });
-
-    for (const [, img] of plan.images) img.uploaded = true;
-    const { map } = await github().files().catch(() => ({ map: new Map() }));
-    const date = state.mode === "note" ? new Date(state.notedDateRaw) : null;
-    state.opened = {
+    const verb = state.opened && state.opened.path === plan.path ? "Update" : state.opened ? "Move" : state.mode === "post" ? "Add post:" : "Add note";
+    const result = await api("POST", "publish", {
       path: plan.path,
-      sha: map.get(plan.path) || null,
-      extra: state.opened ? state.opened.extra : {},
-      dateRaw: state.mode === "note" ? state.notedDateRaw : undefined,
-      date: date && !Number.isNaN(date.getTime()) ? date : null,
-    };
-    state.slugTouched = true;
-    publishedBody = body.value;
-    setMode(state.mode);
-    saveDraft();
+      text: plan.text,
+      deletes: plan.deletes,
+      images: plan.images,
+      commit,
+      message: `${verb} ${title}`,
+    });
+    afterPublish();
     $("#dlg-publish").close();
-
     const a = (href, text) => `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a></li>`;
+    $("#done-title").textContent = result.pushed ? "Published" : "Saved";
+    $("#done-text").textContent = result.pushed
+      ? "Committed and pushed to main. GitHub Pages rebuilds the site now, which usually takes a minute or two."
+      : `${plan.path} is saved in this folder but not committed. It goes public when you commit and push it to main.`;
     $("#done-links").innerHTML =
-      a(plan.pageUrl, `${plan.pageUrl.replace(/^https?:\/\//, "")} (live after the rebuild)`) +
-      a(commit.html_url, "The commit") +
-      a(`https://github.com/${site.repo}/actions`, "The deploy on GitHub Actions");
+      a(`../${plan.path.replace(/\.md$/, ".html")}`, "See it on this computer") +
+      (result.pushed ? a(plan.pageUrl, `${plan.pageUrl.replace(/^https?:\/\//, "")} (after the rebuild)`) : "");
+    $("#done-log").textContent = result.log || "";
     $("#dlg-done").showModal();
-    setStatus("Published", false, true);
   } catch (e) {
+    // a failed push still wrote and committed the file
+    if (e.partial) afterPublish();
     showError(err, e);
   } finally {
     go.disabled = false;
@@ -644,50 +702,25 @@ async function publish() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Token dialog
-// ---------------------------------------------------------------------------
-function openTokenDialog() {
-  const dlg = $("#dlg-token");
-  $("#repo-name").textContent = site.repo;
-  const [owner] = site.repo.split("/");
-  const params = new URLSearchParams({
-    name: "foodchain.dev editor",
-    description: "Publish posts and notes from foodchain.dev/editor",
-    target_name: owner,
-    expires_in: "90",
-    contents: "write",
-  });
-  $("#token-link").href = `https://github.com/settings/personal-access-tokens/new?${params}`;
-  $("#token-input").value = "";
-  $("#token-remember").checked = !!localStorage.getItem(TOKEN_KEY);
-  $("#token-error").hidden = true;
-  $("#token-forget").hidden = !getToken();
-  dlg.showModal();
+// The draft has done its job: it is now the published file
+function afterPublish() {
+  const oldDraft = state.draftId;
+  const date = state.mode === "note" ? new Date(plan.noteDateRaw) : null;
+  state.opened = {
+    path: plan.path,
+    extra: state.opened ? state.opened.extra : {},
+    dateRaw: state.mode === "note" ? plan.noteDateRaw : undefined,
+    date: date && !Number.isNaN(date.getTime()) ? date : null,
+  };
+  for (const name of plan.images) draftImages.delete(name);
+  state.slugTouched = true;
+  state.publishedText = body.value;
+  state.draftId = "";
+  state.savedText = snapshot();
+  localStorage.removeItem(CURRENT_KEY);
+  if (oldDraft) api("DELETE", `draft?id=${encodeURIComponent(oldDraft)}`).catch(() => {});
+  setMode(state.mode);
 }
-
-$("#token-save").addEventListener("click", async () => {
-  const token = $("#token-input").value.trim();
-  const err = $("#token-error");
-  err.hidden = true;
-  if (!token) return showError(err, "Paste a token first.");
-  try {
-    const gh = new GitHub({ token, repo: site.repo, branch: site.branch });
-    const me = await gh.user();
-    const repo = await gh.req("GET", `/repos/${site.repo}`);
-    if (repo.permissions && repo.permissions.push === false) throw new Error(`@${me.login} cannot push to ${site.repo}.`);
-    setToken(token, $("#token-remember").checked);
-    $("#dlg-token").close();
-    setStatus(`Connected as @${me.login}`, false, true);
-  } catch (e) {
-    showError(err, e.status === 401 ? "GitHub did not accept this token." : e);
-  }
-});
-$("#token-forget").addEventListener("click", () => {
-  setToken("", false);
-  $("#dlg-token").close();
-  setStatus("Token forgotten", false, true);
-});
 
 // ---------------------------------------------------------------------------
 // Wiring
@@ -696,21 +729,29 @@ for (const b of $$("[data-mode]")) b.addEventListener("click", () => setMode(b.d
 for (const b of $$("[data-pane]"))
   b.addEventListener("click", () => {
     $(".ed-panes").dataset.pane = b.dataset.pane;
-    for (const x of $$("[data-pane]")) if (x.tagName === "BUTTON") x.setAttribute("aria-pressed", String(x === b));
+    for (const x of $$("button[data-pane]")) x.setAttribute("aria-pressed", String(x === b));
   });
 for (const b of $$("[data-wrap]")) b.addEventListener("click", () => wrap(b.dataset.wrap));
 for (const b of $$("[data-insert]")) b.addEventListener("click", () => insertBlock(b.dataset.insert));
 
-$("#btn-new").addEventListener("click", () => {
-  if (isDirty() && !confirm("Start over? What is in the editor now is not published.")) return;
+$("#btn-new").addEventListener("click", async () => {
+  await leaveCurrent(); // the current text stays in Drafts
   clearEditor();
-  publishedBody = "";
-  saveDraft();
 });
 $("#btn-open").addEventListener("click", openDialog);
-$("#btn-account").addEventListener("click", openTokenDialog);
+$("#btn-save").addEventListener("click", async () => {
+  await saveDraft({ force: true });
+  setStatus(saveError ? `Not saved: ${saveError}` : "Draft saved in drafts/", !!saveError, true);
+});
 $("#btn-publish").addEventListener("click", preparePublish);
 $("#publish-go").addEventListener("click", publish);
+$("#btn-discard").addEventListener("click", async () => {
+  if (!state.draftId) return clearEditor();
+  if (!confirm("Delete this draft? This cannot be undone.")) return;
+  await api("DELETE", `draft?id=${encodeURIComponent(state.draftId)}`).catch(() => {});
+  clearEditor();
+  setStatus("Draft deleted", false, true);
+});
 
 fields.title.addEventListener("input", () => {
   if (!state.slugTouched && !state.opened) fields.slug.value = slugFromTitle(fields.title.value);
@@ -732,16 +773,17 @@ body.addEventListener("input", schedule);
 
 body.addEventListener("keydown", (e) => {
   const mod = e.metaKey || e.ctrlKey;
+  const key = e.key.toLowerCase();
   if (e.key === "Tab" && !mod && !e.altKey) {
     e.preventDefault();
     indent(e.shiftKey);
-  } else if (mod && e.key.toLowerCase() === "b") {
+  } else if (mod && key === "b") {
     e.preventDefault();
     wrap("**");
-  } else if (mod && e.key.toLowerCase() === "i") {
+  } else if (mod && key === "i") {
     e.preventDefault();
     wrap("*");
-  } else if (mod && e.key.toLowerCase() === "k") {
+  } else if (mod && key === "k") {
     e.preventDefault();
     insertBlock("link");
   }
@@ -749,8 +791,13 @@ body.addEventListener("keydown", (e) => {
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
     e.preventDefault();
+    $("#btn-save").click();
+  }
+});
+window.addEventListener("beforeunload", (e) => {
+  if (snapshot() !== state.savedText && (body.value.trim() || state.draftId)) {
     saveDraft();
-    setStatus("Draft saved in this browser", false, true);
+    e.preventDefault();
   }
 });
 
@@ -777,10 +824,10 @@ $("#image-file").addEventListener("change", (e) => {
 });
 
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeFrame);
-setInterval(showPaths, 30 * 1000); // the new note's file name follows the clock
+setInterval(showPaths, 30 * 1000); // a new note's file name follows the clock
 
 // ---------------------------------------------------------------------------
-// Start
+// Start: the draft this browser was on, or a blank post
 // ---------------------------------------------------------------------------
 (async () => {
   try {
@@ -795,10 +842,17 @@ setInterval(showPaths, 30 * 1000); // the new note's file name follows the clock
     .map((p) => `<option value="${escapeHtml(`${p.category}/${p.slug}`)}">${escapeHtml(p.title)}</option>`)
     .join("");
 
-  if (!loadDraft()) clearEditor("post");
-  if (!fields.date.value) fields.date.value = todayTaipei();
+  clearEditor("post");
+  const last = localStorage.getItem(CURRENT_KEY);
+  if (last) {
+    try {
+      applyDraft(await api("GET", `draft?id=${encodeURIComponent(last)}`), last);
+    } catch (err) {
+      localStorage.removeItem(CURRENT_KEY);
+      if (!/No such draft/.test(err.message)) setStatus(err.message, true, true);
+    }
+  }
   showPaths();
   themeFrame();
   render();
-  refreshAccount();
 })();
