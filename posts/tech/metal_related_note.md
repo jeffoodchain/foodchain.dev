@@ -4,6 +4,8 @@ date: 2026-01-10
 category: tech
 ---
 
+![a silicon wafer with a grid of iridescent chip dies](img/metal-cover.jpg "Photo by Laura Ockel on Unsplash")
+
 # Target of this note
 
 The target of this note is to have a overview introduction for those who does not have experience in `metal`. This will not only includes the concepts of how `metal` works but also the introduction of what the framework.
