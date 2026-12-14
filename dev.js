@@ -42,7 +42,10 @@ function build() {
   }
   building = new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(process.execPath, ["build.js"], { stdio: ["ignore", "ignore", "inherit"] });
+    const child = spawn(process.execPath, ["build.js"], {
+      stdio: ["ignore", "ignore", "inherit"],
+      env: { ...process.env, EDITOR: "1" }, // the editor exists only locally
+    });
     child.on("exit", (code) => {
       building = null;
       if (code === 0) {

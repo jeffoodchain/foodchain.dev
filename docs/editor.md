@@ -1,8 +1,10 @@
 # The editor (/editor/)
 
 Write a post or a note in the browser, see it exactly as the site will show
-it, and publish it. Open https://foodchain.dev/editor/ (or
-http://localhost:3000/editor/ with `pnpm dev`).
+it, and publish it. Run `pnpm dev` and open http://localhost:3000/editor/.
+
+The editor is built only when `EDITOR=1` is set (`pnpm dev` sets it), so it is
+never part of the public site on GitHub Pages.
 
 Everything you publish is **public**: Publish commits the file to `main`, and
 the push starts the normal deploy, so the page is live a minute or two later.
@@ -50,8 +52,8 @@ on GitHub after you opened it, the editor says so before it publishes.
 
 ## How it is protected
 
-The page is not in the navigation or the sitemap and is marked `noindex`, but
-anyone who knows the address can open it. That is fine: it holds no secret,
-and without a token that can push to this repository it can only show a
-preview. The preview frame is sandboxed and runs no scripts, so HTML in a draft
-cannot read the token.
+The editor is not deployed: it exists only on your computer while `pnpm dev`
+runs. Even if it were served somewhere, it holds no secret; without a token
+that can push to this repository it can only show a preview. The preview
+frame is sandboxed and runs no scripts, so HTML in a draft cannot read the
+token.

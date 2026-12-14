@@ -1046,10 +1046,11 @@ if (guideMd) {
 }
 
 // Editor (/editor/): write a post or note in the browser with the site's own
-// preview, and publish it by committing to SITE_REPO. Not in the nav or the
-// sitemap, and noindex. Publishing needs a GitHub token that lives only in
-// the writer's browser, so the page itself holds no secret. See editor/.
-{
+// preview, and publish it by committing to SITE_REPO. Built only when
+// EDITOR=1 (`pnpm dev` sets it), so it is never part of the public site.
+// Publishing needs a GitHub token that lives only in the writer's browser.
+// See docs/editor.md.
+if (process.env.EDITOR === "1") {
   const dir = path.join(DIST_DIR, "editor");
   fs.mkdirSync(dir, { recursive: true });
   // One file with markdown-it, highlight.js, KaTeX and lib/render.js, the
