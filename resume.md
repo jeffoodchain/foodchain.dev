@@ -148,6 +148,15 @@ articles:
 #     about: One or two sentences on what it is and what you did.
 #     tags: [Rust, ZK]            # optional
 projects:
+  - name: techku
+    url: https://techku-web.vercel.app
+    role: Solo developer
+    about: A daily-routine web app for habits and food logging that AI assistants can use.
+    points:
+      - An MCP server (JSON-RPC over Streamable HTTP, 14 tools) with scoped tokens, stored only as SHA-256 hashes.
+      - Saw that users connect from chat assistants rather than IDEs, so added OAuth 2.1 sign-in with dynamic client registration and PKCE.
+      - Designed and built solo with AI coding agents in a test-first loop, covered by 100+ Vitest and Playwright test files.
+    tags: [Next.js, PostgreSQL, Claude API, Vercel, MCP]
   - name: Spill It
     url: https://spillit.club
     role: Co-founder
