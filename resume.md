@@ -97,6 +97,10 @@ talks:
     event: Devcon 8, Mumbai
     date: Nov 2026
     video: https://streameth.org/devcon/devcon-8?tab=live&v=yt-2zRHfKYbGAs
+  - title: My Experience Contributing to Flyte
+    event: Open Source AI & Data Infra Meetup (Opensource4You campus tour), National Cheng Kung University
+    date: Oct 2026
+    about: How I started contributing to Flyte, what Flyte is and how Spotify uses it, and my work on CloudEvents egress to Kubernetes Events.
   - title: Intro of EIP-7702
     event: Taipei Ethereum Meetup
     date: Early 2025
