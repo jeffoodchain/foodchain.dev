@@ -100,6 +100,7 @@ talks:
   - title: My Experience Contributing to Flyte
     event: Open Source AI & Data Infra Meetup (Opensource4You campus tour), National Cheng Kung University
     date: Oct 2026
+    video: https://www.youtube.com/live/VhKcBsLfpLM
     about: How I started contributing to Flyte, what Flyte is and how Spotify uses it, and my work on CloudEvents egress to Kubernetes Events.
   - title: Intro of EIP-7702
     event: Taipei Ethereum Meetup
