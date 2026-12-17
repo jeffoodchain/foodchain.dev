@@ -114,10 +114,10 @@ func SortItems(items []Item) []Item {
 
 連續創業家 Mitchell Hashimoto 曾創立 Hashicorp（產品為：[Terraform](https://developer.hashicorp.com/terraform) ，後被 IBM 收購），後面做了上萬開發者使用的開源 Terminal Emulator: [Ghostty](https://ghostty.org/)，現在再次共同創辦了 [Superlogical](https://www.superlogical.com/)，最近推出 Rex，一個 Agent native Multiplexer。他曾發過一篇文
 
-<blockquote class="twitter-tweet" lang="en" data-dnt="true" data-align="center">
-<p lang="en" dir="ltr">The "whiteboard defense:" I should be able to pull you aside at any moment and ask you to explain any customer-facing system you've shipped. You should be able to clearly explain how it works and defend the decisions you made. This is my benchmark for responsible AI usage.</p>
-<footer>Mitchell Hashimoto (@mitchellh) <a href="https://twitter.com/mitchellh/status/2100249348345057389">2026/9/16</a></footer>
-</blockquote>
+<figure>
+<a href="https://x.com/mitchellh/status/2100249348345057389" target="_blank" rel="noopener noreferrer"><img src="../img/hashimoto-whiteboard-defense.png" width="508" height="606" alt="Mitchell Hashimoto (@mitchellh) on X, Sep 16, 2026: The &quot;whiteboard defense:&quot; I should be able to pull you aside at any moment and ask you to explain any customer-facing system you've shipped. You should be able to clearly explain how it works and defend the decisions you made. This is my benchmark for responsible AI usage." loading="lazy" /></a>
+<figcaption>Mitchell Hashimoto on X, 2026/9/16</figcaption>
+</figure>
 
 這是現在這個時代非常重要的一個技能。翻譯是：==「白板防禦」我應該能在任何時刻把你拉到一旁，要求解釋你交付的任何面向客戶的系統。你必須清楚說明它如何運作並捍衛你的決定，這是我對負責任地使用 AI 的基準。對於正式產品，不能交付自己無法高層次理解的東西。==
 

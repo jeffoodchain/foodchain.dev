@@ -292,21 +292,6 @@
         document.querySelectorAll(".giscus-host[data-autoload]").forEach(loadComments);
       })();
     </script>
-    <script>
-      // Embedded X posts: X's script loads only on pages that have one.
-      // Until it loads (or if it never does), the post shows as a plain quote.
-      (function () {
-        var tweets = document.querySelectorAll("blockquote.twitter-tweet");
-        if (!tweets.length) return;
-        var night = document.documentElement.getAttribute("data-palette") === "night";
-        tweets.forEach(function (t) { if (night) t.setAttribute("data-theme", "dark"); });
-        var s = document.createElement("script");
-        s.src = "https://platform.twitter.com/widgets.js";
-        s.async = true;
-        s.charset = "utf-8";
-        document.body.appendChild(s);
-      })();
-    </script>
     <script type="module">
       if (document.querySelector("pre.mermaid")) {
         const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
