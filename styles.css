@@ -2126,6 +2126,28 @@ kbd {
   color: var(--ink-2);
 }
 
+/* A note's type and tags, under its text */
+.log-meta {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.lm-type {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Notes page: type and tag chips above the log */
+.note-filters {
+  margin: 4px 0 18px;
+}
+
+.note-filters .chips {
+  margin-top: 6px;
+}
+
 /* A note that links to a post */
 .log-linked {
   display: grid;

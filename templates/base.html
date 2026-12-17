@@ -161,23 +161,26 @@
 
         // ---- filters: language, topic / tag chips, search ----
         // Each [data-filter-target] is filtered by every group that names it;
-        // a group filters on data-<data-filter-attr> (default "tag").
+        // a group filters on data-<data-filter-attr> (default "tag"), which can
+        // hold several space-separated values (a note's tags).
         // Posts are always filtered by the 中文 / EN choice above: English
-        // shows the English posts, 中文 the Chinese ones.
+        // shows the English posts, 中文 the Chinese ones. A target marked
+        // data-all-langs (the Notes page) shows every language.
         document.querySelectorAll("[data-filter-target]").forEach(function (target) {
           var name = target.getAttribute("data-filter-target");
           var groups = document.querySelectorAll('[data-filter-group="' + name + '"]');
           var searchId = target.getAttribute("data-search");
           var search = searchId ? document.getElementById(searchId) : null;
           var state = {};
+          var allLangs = target.hasAttribute("data-all-langs");
           function apply() {
-            state.lang = uiLang();
+            if (!allLangs) state.lang = uiLang();
             var q = search ? search.value.trim().toLowerCase() : "";
             var shown = 0;
             target.querySelectorAll("[data-item]").forEach(function (el) {
               var ok = !q || (el.getAttribute("data-title") || el.textContent.toLowerCase()).indexOf(q) !== -1;
               for (var attr in state) {
-                if (state[attr] && el.getAttribute("data-" + attr) !== state[attr]) ok = false;
+                if (state[attr] && (" " + (el.getAttribute("data-" + attr) || "") + " ").indexOf(" " + state[attr] + " ") === -1) ok = false;
               }
               el.hidden = !ok;
               if (ok) shown++;
@@ -187,7 +190,7 @@
             });
             var empty = target.querySelector("[data-msg]");
             if (empty && target.querySelector("[data-item]")) {
-              var only = state.lang && !q && !state.tag;
+              var only = state.lang && !q && !state.tag && !state.type && !state.tags;
               var key = only ? "data-msg-" + state.lang : "data-msg";
               empty.textContent = (uiLang() === "zh" && empty.getAttribute(key + "-ui-zh")) || empty.getAttribute(key);
               empty.hidden = shown > 0;
